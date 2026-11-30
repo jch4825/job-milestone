@@ -4,7 +4,8 @@
 
 ## 파일
 
-- `yeonwoo.png` / `yeonwoo.json`: SD 연우 스프라이트(2026-10-25부터, 프레임 120×159). Flow로 만든 한 장짜리 시트 `assets/_src/pixel/px_yeonwoo_sheet.jpg`를 `npm run pixel`(`tools/import-pixel-sheet.py`)이 잘라 만듭니다. 태그: `idle`, 4방향 `walk`, `wash`, `carry`, `wipe`, `sweep`, `bow`, `panic`, `happy`, `memo`, `point`, `wave`. JSON 의 `unit`·`foot`은 `js/ui/pixel.js` 참고. 아래 생성 스크립트는 연우를 만들지 않습니다.
+- `yeonwoo.png` / `yeonwoo.json`: SD 연우 스프라이트(프레임 66×87). `npm run pixel`(`tools/import-pixel-sheet.py`)이 만듭니다. 처음(2026-10-25)에는 Flow로 만든 시트 `assets/_src/pixel/px_yeonwoo_sheet.jpg`를 잘라 썼고, 지금은 아래 Aseprite 그림을 씁니다(Flow 시트는 `ART`에 없는 태그만). 태그: `idle`, 4방향 `walk`, `wash`, `carry`, `wipe`, `sweep`, `bow`, `panic`, `happy`, `memo`, `point`, `wave`. JSON 의 `unit`·`foot`은 `js/ui/pixel.js` 참고. 아래 생성 스크립트는 연우를 만들지 않습니다.
+  - 모든 동작이 Aseprite로 그린 12프레임 픽셀 그림입니다(2026-11-30, 앞치마 원피스). 원본은 `assets/_src/pixel/aseprite/yeonwoo_<태그>.aseprite`, 게임이 읽는 것은 같은 이름의 1배 가로 띠 `.png`(12칸)이고, 가져오기 도구가 1배 그대로 한 줄에 한 동작씩 넣습니다(`ART`, 칸 66×87). 왼쪽 걷기는 오른쪽 걷기를 뒤집어 만듭니다. 고칠 때는 `.aseprite`를 고치고 띠를 다시 내보낸 뒤(File → Export Sprite Sheet, 가로 한 줄, 여백 없음) `npm run pixel`. 첫 칸은 팔을 내린 자세로 둡니다(그 칸의 머리 가운데로 자리를 맞춤).
 - `dohyun.png` / `dohyun.json`: 도현의 `idle`, 4방향 `walk`, `point`
 - `sora.png` / `sora.json`: 소라의 `idle`, 4방향 `walk`, `point`
 - `cafe_room.png` / `cafe_room.json`: 4장 근무판 매장 그림(1280×448)과 일하는 자리(`spots`). `assets/_src/pixel/px_cafe_room.jpg`에서 `npm run pixel`이 잘라 만듭니다(2026-10-25).

@@ -13,6 +13,8 @@ Flow로 만든 SD 픽셀 그림 → 게임용 픽셀 시트 (assets/pixel/*.png 
     - 생성 그림은 픽셀 격자가 고르지 않아 작게 줄이지 않고 원본 크기 그대로 씁니다.
       JSON 의 unit = 이 그림 1px 이 옛 24×40 시트의 몇 px 인지. 부르는 쪽의 scale 값(3~6)은 그대로 둡니다(js/ui/pixel.js).
     - 오른쪽으로 걷기를 뒤집어 왼쪽으로 걷기를 만듭니다. 마지막 칸(상자)은 Gemini 표시를 얹을 버리는 칸이라 쓰지 않습니다.
+    - 모든 동작을 Aseprite로 그린 12프레임 그림(aseprite/*.png, ART)으로 바꿔 넣습니다(2026-11-30).
+      Flow 시트는 ART 에 없는 태그가 생길 때만 씁니다.
   room     px_cafe_room.jpg  16:9 매장 그림 → cafe_room.png/json (4장 근무판 매장, 1280×448)
     - 가운데 20:7 띠(ROOM 의 y0부터)를 잘라 매장 크기로 줄입니다. 오른쪽 아래 Gemini 표시는 잘려 나가는 바닥에 있음.
     - 연우가 일하는 자리·손님이 들어오는 문·줄 서는 곳(ROOM 의 spots, 원본 좌표 = 발 위치)을 매장 좌표로 바꿔 JSON 에 넣습니다(js/game/work/cafe.js).
@@ -54,7 +56,7 @@ SPILL = 10         # 이보다 크면 초록 기운만 덜어 냄
 SPECK = 6          # 이보다 작은 조각은 지움(JPEG 얼룩)
 PAD = 3            # 프레임 둘레 빈칸(이웃 프레임이 번지지 않게)
 BODY_UNITS = 37    # 옛 시트에서 머리끝~발끝(24×40 칸 안의 키)
-PER_ROW = 8        # 결과 시트 한 줄의 프레임 수
+PER_ROW = 12       # 결과 시트 한 줄의 프레임 수(Aseprite 동작 하나 = 한 줄)
 
 # tag: 코드의 동작 이름 · row/cols: 원본의 줄·칸 · ms: 프레임마다 보여 줄 시간
 # air: 발이 뜬 프레임(점프) · order: 재생 순서(같은 프레임을 다시 써도 됨, 없으면 차례대로)
@@ -76,6 +78,34 @@ LAYOUT = [
     dict(tag='wave', row=5, cols=[6], ms=[400]),
 ]
 MIRROR = {'walk_left': 'walk_right'}
+
+# Aseprite로 그린 동작(2026-11-30): 이 태그는 Flow 칸 대신 assets/_src/pixel/aseprite/ 의 그림을 씁니다(지금은 모든 동작).
+#  - 파일: 1배 픽셀 그림 가로 띠(같은 크기 칸 n개, 투명 바탕). 원본은 같은 이름의 .aseprite(태그·프레임 시간 포함).
+#  - ART_SCALE 배로 키워(가장 가까운 픽셀) 칸에 넣습니다. 모든 동작이 이 그림이면 1배 그대로(게임이 정수배에 가깝게 키움).
+#  - 자리 맞춤은 동작마다 한 번: 첫 칸의 머리 가운데(위 30%)와 모든 칸의 가장 낮은 발끝(바닥 줄).
+#    그래서 칸마다 그린 움직임(점프·몸 흔들기·절)이 그대로 남습니다. 첫 칸은 팔을 내린(머리 위로 손이 없는) 자세로.
+#  - 몸 키(unit)는 Flow 칸이 하나도 없으면 idle 첫 칸의 키로 잽니다(옛 시트 키 37 = 이 그림 키).
+#  - ms: 프레임마다 같은 시간이면 숫자, 다르면 n개짜리 목록.
+#  - 파일이 없으면 그 태그는 LAYOUT 의 Flow 칸으로 돌아갑니다.
+ART_DIR = SRC_DIR / 'aseprite'
+ART = {
+    'walk_down': dict(file='yeonwoo_walk_down.png', n=12, ms=50),     # 앞모습 걷기
+    'walk_up': dict(file='yeonwoo_walk_up.png', n=12, ms=50),         # 뒷모습 걷기
+    'walk_right': dict(file='yeonwoo_walk_right.png', n=12, ms=50),   # 옆모습 걷기(왼쪽은 MIRROR 로 뒤집음)
+    'idle': dict(file='yeonwoo_idle.png', n=12, ms=[240] * 10 + [70, 110]),   # 손 모으고 숨쉬기, 끝에 눈 깜빡임
+    'carry': dict(file='yeonwoo_carry.png', n=12, ms=60),             # 쟁반(컵·머그) 들고 제자리걸음
+    'wash': dict(file='yeonwoo_wash.png', n=12, ms=70),               # 옆모습 세면대에서 손 씻기(세면대 포함)
+    'wipe': dict(file='yeonwoo_wipe.png', n=12, ms=60),               # 옆에서 행주로 닦기
+    'sweep': dict(file='yeonwoo_sweep.png', n=12, ms=60),             # 앞모습 빗자루로 쓸기(먼지 포함)
+    'bow': dict(file='yeonwoo_bow.png', n=12, ms=[180, 60, 60, 60, 70, 320, 120, 60, 60, 60, 80, 180]),   # 손 모아 인사
+    'happy': dict(file='yeonwoo_happy.png', n=12, ms=[120, 90, 50, 50, 60, 110, 60, 50, 50, 90, 80, 120]),  # 만세 점프
+    'panic': dict(file='yeonwoo_panic.png', n=12, ms=80),             # 볼 감싸고 당황(땀방울)
+    'memo': dict(file='yeonwoo_memo.png', n=12, ms=120),              # 클립보드에 메모
+    'point': dict(file='yeonwoo_point.png', n=12, ms=110),            # 메모 들고 옆을 가리키며 말하기
+    'wave': dict(file='yeonwoo_wave.png', n=12, ms=70),               # 손 흔들기
+}
+ART_SCALE_MIXED = 2   # Flow 칸과 섞일 때(Flow 그림 키 150px ≈ 이 그림 71px × 2)
+
 
 # ---------------------------------------------------------------- 매장
 # 원본 1376×768 에서 y0 부터 20:7 띠를 잘라 1280×448 로. spots = 발 위치(원본 좌표)
@@ -224,8 +254,11 @@ def build_yeonwoo(check: bool = False) -> int:
         return 1
     sheet = np.asarray(Image.open(SRC).convert('RGB'))
     H, W = sheet.shape[:2]
+    art = {t: a for t, a in ART.items() if (ART_DIR / a['file']).exists()}
+    layout = [a for a in LAYOUT if a['tag'] not in art]
+    scale = ART_SCALE_MIXED if layout else 1
     cells: dict[tuple[int, int], tuple[np.ndarray, np.ndarray]] = {}
-    for a in LAYOUT:
+    for a in layout:
         for c in a['cols']:
             x0, y0, x1, y1 = cell_box(a['row'], c, W, H)
             cells[(a['row'], c)] = key_cell(sheet[y0:y1, x0:x1])
@@ -233,7 +266,7 @@ def build_yeonwoo(check: bool = False) -> int:
     # 동작마다: 발이 닿은 프레임의 발끝 높이(가운데값)를 기준선으로, 프레임마다 머리 가운데를 맞춤
     placed = []   # (태그, 번호, RGBA, 머리 가운데 x, 발끝 y)
     heights = []
-    for a in LAYOUT:
+    for a in layout:
         tag, r, cols, air = a['tag'], a['row'], a['cols'], a.get('air', [])
         info = [anchor(cells[(r, c)][1]) for c in cols]
         ground = [k for k in range(len(cols)) if k not in air]
@@ -244,6 +277,21 @@ def build_yeonwoo(check: bool = False) -> int:
             placed.append((tag, k, cells[(r, c)][0], cx, by))
             if k not in air and tag != 'bow':
                 heights.append(bot - top)
+    # Aseprite 그림: 띠를 n칸으로 나눠 ART_SCALE 배로 키움. 자리는 동작마다 한 번(첫 칸 머리 가운데 · 가장 낮은 발끝)
+    for tag, a in art.items():
+        strip = Image.open(ART_DIR / a['file']).convert('RGBA')
+        cw = strip.width // a['n']
+        ims = []
+        for k in range(a['n']):
+            cell = strip.crop((k * cw, 0, (k + 1) * cw, strip.height))
+            cell = cell.resize((cw * scale, strip.height * scale), Image.Resampling.NEAREST)
+            ims.append(np.asarray(cell).copy())
+        cx, top, _ = anchor(ims[0][..., 3] > 0)
+        ground = max(int(np.nonzero(im[..., 3])[0].max()) for im in ims)
+        for k, im in enumerate(ims):
+            placed.append((tag, k, im, cx, ground))
+        if tag == 'idle' and not layout:
+            heights.append(ground - top)
 
     # 모든 프레임을 담는 같은 크기의 칸(가운데 = 머리, 아래 = 발끝)
     left = right = up = down = 0
@@ -266,8 +314,13 @@ def build_yeonwoo(check: bool = False) -> int:
         for name in [n for n in frames if n.startswith(f'{src}_')]:
             frames[name.replace(src, tag)] = frames[name].transpose(Image.Transpose.FLIP_LEFT_RIGHT)
 
-    dur = {f'{a["tag"]}_{k}': ms for a in LAYOUT for k, ms in enumerate(a['ms'])}
-    tags = {a['tag']: [f'{a["tag"]}_{k}' for k in a.get('order', range(len(a['cols'])))] for a in LAYOUT}
+    dur = {f'{a["tag"]}_{k}': ms for a in layout for k, ms in enumerate(a['ms'])}
+    tags = {a['tag']: [f'{a["tag"]}_{k}' for k in a.get('order', range(len(a['cols'])))] for a in layout}
+    for tag, a in art.items():
+        ms = a['ms'] if isinstance(a['ms'], list) else [a['ms']] * a['n']
+        dur.update({f'{tag}_{k}': ms[k] for k in range(a['n'])})
+        tags[tag] = [f'{tag}_{k}' for k in range(a['n'])]
+    tags = {a['tag']: tags[a['tag']] for a in LAYOUT}   # 태그 차례는 LAYOUT 그대로
     for tag, src in MIRROR.items():
         dur.update({n.replace(src, tag): v for n, v in list(dur.items()) if n.startswith(f'{src}_')})
         tags[tag] = [n.replace(src, tag) for n in tags[src]]
@@ -284,14 +337,17 @@ def build_yeonwoo(check: bool = False) -> int:
         'image': 'yeonwoo.png',
         'unit': round(BODY_UNITS / body, 4),
         'foot': {'x': half, 'y': foot},
-        'source': 'assets/_src/pixel/px_yeonwoo_sheet.jpg (tools/import-pixel-sheet.py)',
+        'source': 'assets/_src/pixel/px_yeonwoo_sheet.jpg' + (' + aseprite/' + '·'.join(a['file'] for a in art.values()) if art else '') + ' (tools/import-pixel-sheet.py)',
         'frames': meta_frames,
         'tags': tags,
     }
 
     if check:
         print(f'frame {fw}×{fh} · 몸 키 가운데값 {body:.0f}px (최소 {min(heights)}, 최대 {max(heights)}) · unit {meta["unit"]}')
-        for a in LAYOUT:
+        for tag, a in art.items():
+            ms = a['ms'] if isinstance(a['ms'], int) else f"{sum(a['ms'])}(합)"
+            print(f'  {tag:<10} Aseprite {a["file"]} · {a["n"]}칸 × {scale}배 · {ms}ms')
+        for a in layout:
             info = [anchor(cells[(a['row'], c)][1]) for c in a['cols']]
             print(f'  {a["tag"]:<10} 키 ' + ' '.join(f'{bot - top:>3}' for _, top, bot in info) + (f'  (뜸 {a["air"]})' if a.get('air') else ''))
         board = Image.new('RGBA', out.size, (40, 40, 48, 255))

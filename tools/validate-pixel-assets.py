@@ -11,7 +11,8 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1] / "assets" / "pixel"
 EXPECTED = {
     # tools/import-pixel-sheet.py 가 Flow 그림에서 자른 것(2026-10-25)
-    "yeonwoo.png": ((960, 1113), 50),
+    # 연우는 모든 동작을 Aseprite 12프레임으로 바꿈(2026-11-30): 1배 66×87 칸 180개(15동작 × 12, 한 줄에 12)
+    "yeonwoo.png": ((792, 1305), 180),
     "props.png": ((896, 336), 22),
     "effects.png": ((768, 288), 24),
     "cafe_objects.png": ((951, 350), 18),
