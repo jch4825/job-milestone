@@ -2,9 +2,12 @@
  * 미니게임: 테이블 닦기 (손님이 떠난 자리 치우기) — 4장 '테이블 닦기', 2026-10-15 사용자 의견으로 다시 만듦
  *  - 테이블마다 손님 1~2명이 의자에 앉아 먹다가 떠나고, 떠난 자리에 부스러기·얼룩이 생겨요 → 눌러서 닦아요(얼룩이 클수록 여러 번).
  *    손님·접시·얼룩은 픽셀 그림(people·mg_objects, 2026-10-26). 테이블 그림의 의자가 둘이라 손님도 둘까지.
- *  - 오래 두면(보통 5초) 새 손님이 더러운 테이블에 앉아서 투덜거려요(말) → 그 테이블을 닦으면 연우가 "죄송합니다" 하고 닦아 드림.
+ *  - 오래 두면(보통 7초) 새 손님이 더러운 테이블에 앉아서 투덜거려요(말) → 그 테이블을 닦으면 연우가 "죄송합니다" 하고 닦아 드림.
  *    투덜거린 횟수는 세 번에 실수 하나로 수습 별에 들어가요(벌이 아닌 일터의 결과).
  *  - 손님이 깨끗한 테이블에서 드시는 중에 닦으면 → 아차 → 몇 초 앞으로 되감기
+ *  - 공정하게(2026-11-30 사용자 의견: 닦는 사이 손님이 앉고, 그 손님 쪽을 눌렀다고 아차가 뜨는 것은 불합리):
+ *    연우가 닦고 있는 테이블에는 아무도 앉지 않고(닦을 때마다 기다림도 처음부터), 막 깨끗해진 테이블은 잠깐 비워 두며,
+ *    지금 닦던 테이블의 손님(닦아 드린 투덜 손님)이나 막 앉은 손님 쪽을 누른 것은 아차가 아님. 새 손님은 2초마다(옛 1.3초).
  *  - 손님이 많이 오가지만 빠르게 돌아가요. 빠르기: 설정 '시간 제한'(arcade.js). 끄기·자동 스캔이면 턴 방식([기다리기])
  *  - 목표: 테이블 10번 깨끗하게
  */
@@ -57,9 +60,13 @@ export async function tables(opts = {}) {
   document.body.classList.add('mg-arcade');
 
   // 빠르기(보통). 턴 방식은 칸 수
-  const ARRIVE = turn ? 2 : 1300 * k;      // 새 손님이 오는 사이
+  // 2026-11-30 사용자 의견(너무 어렵고 불합리): 손님 사이·더러운 테이블 기다림을 늘리고, 닦는 중인 테이블은 지켜 줌
+  const ARRIVE = turn ? 3 : 2000 * k;      // 새 손님이 오는 사이(옛 1.3초)
   const EAT = () => (turn ? 3 + rand(2) : (3200 + rand(1800)) * k); // 드시는 시간
-  const WAIT = turn ? 4 : 5000 * k;        // 더러운 테이블을 그냥 두면 새 손님이 앉기까지
+  const WAIT = turn ? 5 : 7000 * k;        // 더러운 테이블을 그냥 두면 새 손님이 앉기까지(옛 5초)
+  const HOLD = turn ? 2 : 2000 * k;        // 연우가 닦는 테이블: 마지막으로 닦은 뒤 이만큼은 아무도 앉지 않음
+  const COOL = turn ? 2 : 2500 * k;        // 막 깨끗해진 테이블: 이만큼 비워 둠(바로 손님이 앉아 다음 누름이 '드시는 중'이 되지 않게)
+  const GRACE = turn ? 1 : 900 * k;        // 막 앉은 손님: 이 안에 누른 것은 아차가 아님(볼 틈이 없었음)
 
   let mistakes = 0;
   let attempts = 1;
@@ -70,7 +77,7 @@ export async function tables(opts = {}) {
   let lastSay = -99999;
 
   let s = {
-    tables: TABLES.map(() => ({ n: 0, faces: [], eat: 0, dirt: 0, wait: 0, grumble: false })),
+    tables: TABLES.map(() => ({ n: 0, faces: [], eat: 0, dirt: 0, wait: 0, grumble: false, hold: 0, seatedAt: -1e9 })),
     arrive: turn ? 0 : 400, cleaned: 0, complaints: 0, grumbleNo: 0, clock: 0,
   };
   const history = [];
@@ -167,6 +174,7 @@ export async function tables(opts = {}) {
     const step = turn ? 1 : dt;
     s.clock += step;
     s.tables.forEach((t) => {
+      if (t.hold > 0) t.hold = Math.max(0, t.hold - step);
       if (t.n) {
         t.eat -= step;
         if (t.eat <= 0) {
@@ -174,11 +182,11 @@ export async function tables(opts = {}) {
           t.dirt = Math.min(3, t.grumble ? t.dirt + 1 : t.n + rand(2));
           t.n = 0; t.faces = []; t.grumble = false; t.wait = 0;
         }
-      } else if (t.dirt) {
+      } else if (t.dirt && !t.hold) {
+        // 연우가 닦고 있는 테이블(hold)에는 앉지 않음. 그 밖의 더러운 테이블을 오래 두면 새 손님이 앉아 투덜
         t.wait += step;
         if (t.wait >= WAIT) {
-          // 더러운 테이블에 새 손님 → 투덜
-          t.n = 1 + rand(SEAT.length); t.faces = groupFaces(t.n); t.eat = EAT(); t.grumble = true; t.wait = 0;
+          t.n = 1 + rand(SEAT.length); t.faces = groupFaces(t.n); t.eat = EAT(); t.grumble = true; t.wait = 0; t.seatedAt = s.clock;
           s.complaints += 1;
           audio.sfx('hint');
           sayGrumble();
@@ -187,10 +195,11 @@ export async function tables(opts = {}) {
     });
     s.arrive -= step;
     if (s.arrive <= 0) {
-      const free = s.tables.map((t, i) => i).filter((i) => !s.tables[i].n && !s.tables[i].dirt);
+      // 깨끗하고 빈 테이블 중, 연우가 방금 닦은(비워 두는) 테이블은 빼고
+      const free = s.tables.map((t, i) => i).filter((i) => !s.tables[i].n && !s.tables[i].dirt && !s.tables[i].hold);
       if (free.length) {
         const t = s.tables[free[rand(free.length)]];
-        t.n = 1 + rand(SEAT.length); t.faces = groupFaces(t.n); t.eat = EAT(); t.grumble = false;
+        t.n = 1 + rand(SEAT.length); t.faces = groupFaces(t.n); t.eat = EAT(); t.grumble = false; t.seatedAt = s.clock;
         audio.sfx('bell');
       }
       s.arrive = ARRIVE;
@@ -225,8 +234,15 @@ export async function tables(opts = {}) {
     const [x, y] = TABLES[i];
     // 오른쪽 의자 손님을 가리지 않게 의자 바깥에 섬
     if (yeon) yeon.el.style.transform = `translate(${x + 128 - yeon.foot.x}px, ${y + SEAT[1][1] - yeon.foot.y}px)`;
-    if (t.n && !t.grumble) { await fault(); return; } // 드시는 중
+    if (t.n && !t.grumble) {
+      // 드시는 중. 단, 연우가 지금 닦던 테이블(방금 닦아 드린 손님)이나 막 앉은 손님 쪽을 누른 것은 아차가 아님: 닦지 않고 멈춤
+      if (t.hold > 0 || s.clock - t.seatedAt < GRACE) { audio.sfx('focus'); return; }
+      await fault();
+      return;
+    }
     if (!t.dirt) { audio.sfx('focus'); if (turn) { advance(0); render(); } return; }
+    t.wait = 0;       // 닦기 시작한 테이블은 다시 처음부터 기다림
+    t.hold = HOLD;    // 닦는 동안(마지막으로 닦은 뒤 잠깐) 아무도 앉지 않음
     if (t.n && t.grumble && s.clock - lastSay > (turn ? 1 : 1500)) {
       lastSay = s.clock;
       dialogue.line({ kind: 'say', who: 'yeonwoo', face: 'determined', text: SAY.sorry, noWait: true });
@@ -238,6 +254,7 @@ export async function tables(opts = {}) {
     pixel.burst(field, ['sparkle_0', 'sparkle_1'], { x, y, count: 2, spread: 30, scale: 3 });
     if (t.dirt <= 0) {
       t.dirt = 0; t.wait = 0;
+      t.hold = Math.max(t.hold, COOL); // 막 깨끗해진 자리는 잠깐 비워 둠
       if (t.grumble) t.grumble = false; // 닦아 드리면 기분이 풀림
       s.cleaned += 1;
       popText(field, s.cleaned >= GOAL ? '끝!' : '반짝!', x, y - 60, 'big');
