@@ -1,7 +1,7 @@
 /**
  * 웹판 배포용 폴더 만들기 → dist/job-milestone/   (npm run build:web)
  *  - 게임에 필요한 파일만 모읍니다: index.html · css · js · assets
- *    (원본 그림·영상 assets/_src, 문서 *.md 는 뺌. 도구 tools · 문서 docs · 이전 판 legacy · 원본 소리는 넣지 않음)
+ *    (원본 그림·영상 assets/_src, 문서 *.md, Git 내부 파일 .git* 은 뺌. 도구 tools · 문서 docs · 이전 판 legacy · 원본 소리는 넣지 않음)
  *  - 폴더 이름이 Vercel 프로젝트 이름(job-milestone)이 됩니다. GitHub Pages 에도 쓸 수 있게 .nojekyll 을 넣습니다.
  *  - 웹판에서는 로컬 AI 면접관을 찾지 않습니다(js/game/llm.js localPage). 저장은 그 브라우저에만 남습니다.
  *  - Vercel 미리 보기 배포: npx vercel@64.5.0 deploy dist/job-milestone --scope jch4825s-projects
@@ -22,6 +22,8 @@ if (fs.existsSync(OUT)) for (const f of fs.readdirSync(OUT)) if (f !== '.vercel'
 let files = 0;
 let bytes = 0;
 function copy(rel) {
+  // 소리는 비공개 서브모듈(assets/audio)이라 그 안에 저장소 전체(.git)가 있음 → 배포 폴더에 섞이면 안 됨
+  if (path.basename(rel).startsWith('.git')) return;
   const src = path.join(root, rel);
   const st = fs.statSync(src);
   if (st.isDirectory()) {

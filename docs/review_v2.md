@@ -709,6 +709,12 @@
 - **남긴 것**: Vercel 웹판 미리 보기(이어 주는 `dist/job-milestone/.vercel`도 남김), `saves`의 기록 파일(GitHub에 올라가지 않게 `.gitignore`에 넣음), 그림·음악 원본 `assets/_src`, 시나리오 검사·자동 플레이·하루 균형 검사 도구, `legacy/v1`, 이전 PRD.
 - **배포 파일은 다 고친 뒤 새로 만듦**(`npm run build:web` · `npm run build:win`).
 
+### N-38. 웹판 폴더에 Git 내부 파일이 섞이던 것 고침 · 웹판 미리 보기 새로 올림 ✅ (2026-12-24)
+- 사용자: "푸쉬하고, vercel판도 최신화하자." → N-36·N-37 까지 GitHub `main`과 Vercel 미리 보기(로그인 필요, 정식 공개 아님)에 반영. 예전 미리 보기는 그대로 둠.
+- **고친 것**: `npm run build:web`이 소리 서브모듈(`assets/audio`)의 `.git`(109개, 38MB)까지 `dist/job-milestone`에 복사하고 있었음 → `.git`으로 시작하는 것은 모두 뺌. Vercel 은 올릴 때 스스로 빼서 새어 나간 것은 없지만, 폴더를 다른 곳에 그대로 올리면 비공개 소리 저장소가 드러날 수 있었음.
+- **확인**: 다시 만든 폴더의 파일이 Vercel 에 올라간 2,032개와 같은 목록·같은 내용.
+- 설치 파일과 제작·저작권 정보(`npm run credits`)는 다 고친 뒤 최종 배포 파일을 만들 때.
+
 ## G. 다음 단계 (제안)
 1. 🙋 위 검수 포인트(B-2, B-3, B-7, B-8, C-3, C-6) 확인
 2. 🙋 BGM·효과음 P0 묶음 전달 → `assets/audio/`에 넣고 `npm run assets`
