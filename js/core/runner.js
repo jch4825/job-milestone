@@ -78,6 +78,17 @@ function snapshot(s) {
   };
 }
 
+/** 학습 기록 한 줄: 어느 이야기를 몇 번째(run) 하는 중인지 늘 붙임 */
+function rec(s, entry) {
+  store.log({ ep: s.ep.id, run: s.run, ...entry });
+}
+
+/** 면접에서 쓰거나 말한 대답은 선생님 모드 '면접 답변 저장'을 켰을 때만 기록에 남김(골라서 말하기는 정해진 문장이라 그대로) */
+function said(ans) {
+  if (ans.mode === 'chips' || store.settings().saveInterview) return ans.text;
+  return ans.mode === 'voice' ? '(말로 한 대답)' : '(글자로 쓴 대답)';
+}
+
 function clearTask() {
   abortMinigame(); // 미니게임 도중 되감기·나가기: 실시간 고리·방향키까지 정리
   cards.close();
@@ -116,7 +127,7 @@ function addPoint(s, index, title, snap) {
 }
 
 function save(s, index, name, snap) {
-  store.setCheckpoint({ ep: s.ep.id, index, name, snapshot: snap || snapshot(s) });
+  store.setCheckpoint({ ep: s.ep.id, run: s.run, index, name, snapshot: snap || snapshot(s) });
   hud.saved();
 }
 
@@ -252,7 +263,7 @@ async function exec(s, b, index) {
     case 'breathe': {
       const done = await w(breatheUI({ cycles: b.cycles, note: b.note }));
       if (done && b.skill) award(s, b.skill, 3);
-      store.log({ type: 'breathe', ep: s.ep.id, done });
+      rec(s, { type: 'breathe', done });
       return undefined;
     }
 
@@ -296,6 +307,7 @@ async function exec(s, b, index) {
       await w(cafe.mount());
       cafe.setBlock(-1);
       cafe.setMeters(st, { quiet: true });
+      hud.setPlace(b.place || '매장'); // 근무판을 짠 '직원 공간'이 근무 내내 남지 않게
       return undefined;
     }
     case 'block': return blockBeat(s, b, index, w);
@@ -338,12 +350,15 @@ async function decideBeat(s, b, index, w) {
   let helps = 0;
   let timeouts = 0;
   let glow = -1;
+  let shownAt = null; // 카드가 처음 나온 때
+  let firstMs = null; // 처음 고르기까지 걸린 시간(되감기·결과 장면이 섞이지 않은 '생각한 시간')
 
   for (;;) {
     if (b.q) await w(dialogue.line({ kind: qKind(b), who: b.who || 'dohyun', face: b.face, text: b.q, noWait: true }));
     // 시간 제한(급한 장면): 설정 배율 · 한 번 실패한 뒤에는 1.5배 · 두 번 넘게 실패하면 막대 없이
     const factor = b.timer ? timerFactor() : 0;
     const tm = factor && fails < 2 ? timerBar({ sec: (b.timer.sec || 15) * factor * (fails ? 1.5 : 1), label: b.timer.label }) : null;
+    if (shownAt === null) shownAt = performance.now();
     const res = await w(cards.present(b, { tried, glow, timer: tm }));
 
     if (res.type === 'help') {
@@ -352,11 +367,12 @@ async function decideBeat(s, b, index, w) {
       highlightRef(b.memo);
       await w(dialogue.line({ kind: 'say', who: b.helper || 'dohyun', face: 'teach', text: b.help || defaultHelp(b) }));
       if (helps >= 2 && okIdx.length) glow = okIdx[0];
-      store.log({ type: 'help', ep: s.ep.id, id });
+      rec(s, { type: 'help', id });
       continue;
     }
 
     picks += 1;
+    if (firstMs === null) firstMs = Math.round(performance.now() - shownAt);
     if (res.type === 'timeout') {
       // 시간이 다 됨: 아무것도 못 고른 결과(멈춰 버린 카드와 같은 결과, 또는 따로 쓴 장면) → 아차! → 되감기
       fails += 1;
@@ -365,7 +381,7 @@ async function decideBeat(s, b, index, w) {
       cards.close();
       const as = b.timer.as ? b.choices.find((x) => !x.ok && x.icon === b.timer.as) : null;
       const oops = b.timer.oops || as?.oops || { id: `${id}:time`, title: '시간이 다 됐어요', lesson: '급할 때는 생각보다 먼저 정해진 말과 행동을 해요.', icon: 'hourglass' };
-      store.log({ type: 'fail', ep: s.ep.id, id, chosen: '시간 초과', oops: oops.id, timeout: true });
+      rec(s, { type: 'fail', id, chosen: '시간 초과', oops: oops.id, timeout: true });
       await runSub(s, b.timer.fail || as?.fail || [], w);
       await w(showOops(oops));
       restore(s, snap);
@@ -383,9 +399,9 @@ async function decideBeat(s, b, index, w) {
       memo.clearHighlight();
       docPanel.clearHighlight();
       await celebrate(s, w, { skill: b.skill, level, title: b.title });
-      store.log({
-        type: 'decide', ep: s.ep.id, id, q: plain(fill(b.q || b.title || '')), skill: b.skill || null,
-        picks, rewinds: fails, helps, timeouts, level, chosen: plain(fill(c.label)),
+      rec(s, {
+        type: 'decide', id, q: plain(fill(b.q || b.title || '')), skill: b.skill || null,
+        picks, rewinds: fails, helps, timeouts, level, firstMs, chosen: plain(fill(c.label)),
         tried: [...tried].map((i) => plain(fill(b.choices[i].label))), ms: Math.round(performance.now() - t0),
       });
       if (c.set) for (const [k, v] of Object.entries(c.set)) store.setFlag(k, v);
@@ -399,7 +415,7 @@ async function decideBeat(s, b, index, w) {
     await w(cards.markBad(res.index));
     cards.close();
     tried.add(res.index);
-    store.log({ type: 'fail', ep: s.ep.id, id, chosen: plain(fill(c.label)), oops: c.oops?.id || null });
+    rec(s, { type: 'fail', id, chosen: plain(fill(c.label)), oops: c.oops?.id || null });
     if (c.fail) await runSub(s, c.fail, w);
     await w(showOops(c.oops || { id: `${id}:${res.index}`, title: '다시 생각해 봐요', lesson: c.hint || '', icon: 'think' }));
     restore(s, snap);
@@ -422,7 +438,7 @@ async function chooseBeat(s, b, index, w) {
   cards.close();
   if (b.flag) store.setFlag(b.flag, o.value);
   if (o.set) for (const [k, v] of Object.entries(o.set)) store.setFlag(k, v);
-  store.log({ type: 'choose', ep: s.ep.id, id, value: o.value, chosen: plain(fill(o.label)) });
+  rec(s, { type: 'choose', id, value: o.value, chosen: plain(fill(o.label)) });
   if (o.then) await runSub(s, o.then, w);
   if (o.next) return { jump: target(s, o.next) };
   return undefined;
@@ -462,10 +478,10 @@ async function askBeat(s, b, index, w) {
       continue;
     }
     attempts += 1;
-    if (iv) return ivAnswer(s, b, iv, id, ans, cat, out, w);
+    if (iv) return ivAnswer(s, b, iv, id, ans, cat, out, w, Math.round(performance.now() - t0));
 
     if (out.ok === false) {
-      store.log({ type: 'fail', ep: s.ep.id, id, chosen: ans.text, oops: out.oops?.id || null });
+      rec(s, { type: 'fail', id, mode: ans.mode, chosen: said(ans), oops: out.oops?.id || null });
       if (out.fail) await runSub(s, out.fail, w);
       await w(showOops(out.oops));
       restore(s, snap);
@@ -484,7 +500,7 @@ async function askBeat(s, b, index, w) {
     if (b.flag && out.value !== undefined) store.setFlag(b.flag, out.value);
     const level = attempts === 1 ? 3 : attempts === 2 ? 2 : 1;
     await celebrate(s, w, { skill: b.skill, level, title: b.title });
-    store.log({ type: 'ask', ep: s.ep.id, id, q: plain(fill(b.q)), skill: b.skill || null, cat, mode: ans.mode, level, rewinds: attempts - 1, ms: Math.round(performance.now() - t0) });
+    rec(s, { type: 'ask', id, q: plain(fill(b.q)), skill: b.skill || null, cat, mode: ans.mode, chosen: said(ans), level, rewinds: attempts - 1, ms: Math.round(performance.now() - t0) });
     if (out.then) await runSub(s, out.then, w);
     return undefined;
   }
@@ -506,7 +522,7 @@ async function ivStartBeat(s, b, index, w) {
 }
 
 /** 면접 대답 하나: 틀려도 바로 되감지 않고 기록. 점장님은 짧게 반응 */
-async function ivAnswer(s, b, iv, id, ans, cat, out, w) {
+async function ivAnswer(s, b, iv, id, ans, cat, out, w, ms) {
   const ok = out.ok !== false;
   let reply = pickReply(out.reply);
   if (ok && iv.llm && ans.mode !== 'chips' && b.llm !== false && store.settings().llm !== 'off') {
@@ -517,9 +533,9 @@ async function ivAnswer(s, b, iv, id, ans, cat, out, w) {
   await w(dialogue.line({ kind: 'say', who: b.who || 'manager', face: out.face || (ok ? 'smile' : 'think'), text: reply }));
   if (ok && b.flag && out.value !== undefined) store.setFlag(b.flag, out.value);
   const best = (b.chips || []).find((c) => b.cats[c.cat] && b.cats[c.cat].ok !== false);
-  const rec = { id, title: b.title, skill: b.skill || null, ok, answer: ans.text, better: ok || !best ? '' : plain(fill(best.label)), oops: ok ? null : out.oops || null };
-  store.setFlag('ivAnswers', [...(store.flag('ivAnswers') || []), rec]);
-  store.log({ type: ok ? 'ask' : 'fail', ep: s.ep.id, id, q: plain(fill(b.q)), skill: b.skill || null, cat, mode: ans.mode, chosen: ans.text, oops: out.oops?.id || null, tries: iv.tries });
+  const row = { id, title: b.title, skill: b.skill || null, ok, answer: ans.text, better: ok || !best ? '' : plain(fill(best.label)), oops: ok ? null : out.oops || null };
+  store.setFlag('ivAnswers', [...(store.flag('ivAnswers') || []), row]);
+  rec(s, { type: ok ? 'ask' : 'fail', id, q: plain(fill(b.q)), skill: b.skill || null, cat, mode: ans.mode, chosen: said(ans), oops: out.oops?.id || null, tries: iv.tries, ms });
   if (ok && out.then) await runSub(s, out.then, w);
   return undefined;
 }
@@ -532,7 +548,7 @@ async function ivEndBeat(s, b, index, w) {
   const rows = store.flag('ivAnswers') || [];
   const okN = rows.filter((r) => r.ok).length;
   const pass = okN >= iv.pass;
-  store.log({ type: 'interview', ep: s.ep.id, id: iv.id, ok: okN, total: rows.length, pass, tries: iv.tries });
+  rec(s, { type: 'interview', id: iv.id, ok: okN, total: rows.length, pass, tries: iv.tries });
   for (const r of rows) if (!r.ok && r.oops) store.addOops(r.oops.id); // 틀린 대답의 교훈은 아차 노트에
   if (pass) {
     if (rows.some((r) => !r.ok)) await w(ov.review({ pass, ok: okN, total: rows.length, need: iv.pass, rows }));
@@ -560,7 +576,7 @@ async function miniBeat(s, b, index, w) {
   workRecord(r);
   const level = r.attempts === 1 && r.mistakes === 0 ? 3 : r.attempts <= 2 && r.mistakes <= 2 ? 2 : 1;
   await celebrate(s, w, { skill: b.skill, level, title: b.title });
-  store.log({ type: 'mini', ep: s.ep.id, id, name: b.name, skill: b.skill || null, attempts: r.attempts, mistakes: r.mistakes, level, ms: Math.round(r.ms || 0) });
+  rec(s, { type: 'mini', id, name: b.name, skill: b.skill || null, attempts: r.attempts, mistakes: r.mistakes, level, ms: Math.round(r.ms || 0) });
   return undefined;
 }
 
@@ -583,11 +599,13 @@ async function boardBeat(s, b, index, w) {
   save(s, index, id, snap);
   s.board = { index, snap };
   dialogue.hide();
-  const plan = await w(boardUI({ title: b.title, pool: b.pool || [], draft: s.planDraft || null, mentor: b.mentor || 'manager', tutorial: Boolean(b.tutorial), breakSlots: b.breakSlots || null }));
+  const t0 = performance.now();
+  let helps = 0;
+  const plan = await w(boardUI({ onHelp: () => { helps += 1; }, title: b.title, pool: b.pool || [], draft: s.planDraft || null, mentor: b.mentor || 'manager', tutorial: Boolean(b.tutorial), breakSlots: b.breakSlots || null }));
   dialogue.show();
   s.planDraft = plan;
   store.setFlag('workPlan', plan);
-  store.log({ type: 'board', ep: s.ep.id, id, plan });
+  rec(s, { type: 'board', id, plan, helps, ms: Math.round(performance.now() - t0) });
   return undefined;
 }
 
@@ -621,11 +639,11 @@ async function blockBeat(s, b, index, w) {
           offQuit?.();
           if (r.quit) {
             abortMinigame();
-            store.log({ type: 'mini', ep: s.ep.id, id: `${s.ep.id}:${st.id}`, name: t.mini, skill: null, quit: true });
+            rec(s, { type: 'mini', id: `${s.ep.id}:${st.id}`, name: t.mini, skill: null, quit: true });
           } else {
             next.mistakes = (next.mistakes || 0) + (r.mistakes || 0);
             next.rewinds = (next.rewinds || 0) + Math.max(0, (r.attempts || 1) - 1);
-            store.log({ type: 'mini', ep: s.ep.id, id: `${s.ep.id}:${st.id}`, name: t.mini, skill: null, attempts: r.attempts, mistakes: r.mistakes, level: 0, ms: Math.round(r.ms || 0) });
+            rec(s, { type: 'mini', id: `${s.ep.id}:${st.id}`, name: t.mini, skill: null, attempts: r.attempts, mistakes: r.mistakes, level: 0, ms: Math.round(r.ms || 0) });
           }
         }
       }
@@ -646,7 +664,7 @@ async function workOopsBeat(s, b, index, w) {
   const isNew = store.addOops(o.id);
   const st = store.flag('work') || initState();
   store.setFlag('work', { ...st, events: [...(st.events || []), { id: o.id, plan: true }] });
-  store.log({ type: 'fail', ep: s.ep.id, id: o.id, chosen: 'plan', oops: o.id });
+  rec(s, { type: 'fail', id: o.id, chosen: 'plan', oops: o.id });
   const pick = await w(ov.oops({ ...info, found: oopsFound(), total: oopsTotal(), isNew, alt: '이대로 계속', rewindLabel: '근무판으로 되감기', hint: '근무판으로 돌아가 다시 짤 수 있어요. 이대로 계속해도 괜찮아요.' }));
   if (pick === 'rewind' && s.board) {
     await w(ov.rewindFx());
@@ -657,6 +675,23 @@ async function workOopsBeat(s, b, index, w) {
   return undefined;
 }
 
+/**
+ * 이번 근무의 계획 기록(앞 정산 뒤부터): 근무판을 짠 횟수 · 되감은 것까지 모두 센 계획 사건 · 근무판 [도움] · 직접 한 일.
+ * 근무판으로 되감으면 근무 상태(work)는 처음으로 돌아가므로 학습 기록에서 셈
+ */
+function shiftStats(s) {
+  const mine = store.logs().filter((l) => l.ep === s.ep.id && l.run === s.run);
+  const now = mine.slice(mine.map((l) => l.type).lastIndexOf('shift') + 1);
+  const boards = now.filter((l) => l.type === 'board');
+  const lastPlan = now.slice(now.map((l) => l.type).lastIndexOf('board') + 1); // 마지막으로 짠 근무판으로 일한 것만(되감기 전에 한 일은 빼고)
+  return {
+    plans: boards.length,
+    planFails: now.filter((l) => l.type === 'fail' && l.chosen === 'plan').length,
+    helps: boards.reduce((n, l) => n + (l.helps || 0), 0),
+    hands: lastPlan.filter((l) => l.type === 'mini' && !l.quit && String(l.id).startsWith(`${s.ep.id}:`)).length,
+  };
+}
+
 async function shiftEndBeat(s, b, index, w) {
   const st = store.flag('work') || initState();
   const p = payout(st, currentWage().hourly);
@@ -665,7 +700,9 @@ async function shiftEndBeat(s, b, index, w) {
   await w(ov.payout({ day: b.day || '', ...p }));
   dialogue.show();
   cafe.unmount();
-  store.log({ type: 'shift', ep: s.ep.id, plan: p.plan, handle: p.handle, smiles: p.smiles, guests: p.guests, money: p.money });
+  rec(s, { type: 'shift', plan: p.plan, handle: p.handle, smiles: p.smiles, guests: p.guests, money: p.money,
+    ...shiftStats(s), issues: (st.events || []).filter((e) => e.plan).length, // 고치지 않고 끝까지 남은 계획 사건
+    mistakes: st.mistakes || 0, rewinds: st.rewinds || 0, waited: p.waited });
   award(s, 'time', p.plan, { quiet: true });
   award(s, 'safety', p.handle, { quiet: true });
   return undefined;
@@ -676,11 +713,14 @@ async function shiftEndBeat(s, b, index, w) {
 /* ------------------------------------------------------------------ */
 async function loop(s) {
   while (s.index < s.ep.script.length) {
-    const b = s.ep.script[s.index];
-    s.current = b;
-    s.beatSnap = snapshot(s); // 수동 저장(세이브 슬롯)은 '지금 비트가 시작된 순간'을 저장
     let r;
     try {
+      // 되감기 연출(ov.rewindFx) 동안 온 나가기·다시 되감기는 아래 catch 가 받음:
+      // 연출이 끝난 뒤, 그만둔 이야기의 비트를 처음 화면 위에서 시작하지 않게
+      if (s.fx) { const fx = s.fx; s.fx = null; await Promise.race([fx, s.interrupt.p]); }
+      const b = s.ep.script[s.index];
+      s.current = b;
+      s.beatSnap = snapshot(s); // 수동 저장(세이브 슬롯)은 '지금 비트가 시작된 순간'을 저장
       const p = exec(s, b, s.index);
       p.catch(() => {});
       r = await Promise.race([p, s.interrupt.p]);
@@ -693,7 +733,8 @@ async function loop(s) {
         const pt = e.data;
         s.points = s.points.filter((p) => p.index < pt.index);
         restore(s, pt.snap);
-        await ov.rewindFx();
+        s.fx = ov.rewindFx(); // 연출은 다음 차례 맨 앞에서 기다림(그동안의 나가기·되감기를 받음)
+        s.fx.catch(() => {});
         s.index = pt.index;
         continue;
       }
@@ -711,6 +752,8 @@ export const runner = {
   async play(ep, { resume = null } = {}) {
     if (session) runner.abort();
     const s = newSession(ep);
+    const from = resume && resume.ep === ep.id ? resume : null;
+    s.run = store.startRun(ep.id, from); // 이 이야기를 몇 번째 하는지(기록마다 붙음)
     session = s;
     ov.clearAll();
     clearTask();
@@ -743,8 +786,11 @@ export const runner = {
     const t0 = Date.now();
     const status = await loop(s);
     store.addPlayTime(Date.now() - t0);
-    if (session === s) { session = null; tutor.setEpisode(null); }
-    tts.stop();
+    if (status === 'ended') store.endRun(ep.id);
+    const set = store.settings();
+    rec(s, { type: 'play', status, resumed: Boolean(from), ms: Date.now() - t0, set: { help: set.help, timer: set.timer, scan: set.scan } });
+    // 끝까지 간 이야기만 목소리를 멈춤. 나가기(abort)는 이미 멈췄고, 그 뒤에 처음 화면이 읽기 시작한 말을 끊지 않게
+    if (session === s) { session = null; tutor.setEpisode(null); tts.stop(); }
     return { status, stamps: s.stamps, photos: s.photos, terms: s.terms, ms: Date.now() - t0 };
   },
 
@@ -762,6 +808,7 @@ export const runner = {
     const last = inIv ? s.iv.line : (dialogue.history().slice(-1)[0] || null);
     return {
       ep: s.ep.id,
+      run: s.run,
       index: inIv ? s.iv.index : s.index,
       snapshot: inIv ? s.iv.snap : s.beatSnap,
       stamps: [...s.stamps], photos: [...s.photos], terms: [...s.terms],
@@ -774,7 +821,14 @@ export const runner = {
 
   jumpTo(point) {
     if (!session) return;
+    rec(session, { type: 'rewind', to: point.title }); // 학생이 스스로 되감기를 골랐을 때
     session.interrupt.reject(new Interrupt('jump', point));
+  },
+
+  /** 지금 하는 이야기와 바로 앞 장면(스스로 누른 숨 고르기 기록에 붙임). 이야기 밖이면 null */
+  where() {
+    if (!session) return null;
+    return { ep: session.ep.id, run: session.run, scene: session.points[session.points.length - 1]?.title || '' };
   },
 
   abort() {
@@ -790,6 +844,7 @@ export const runner = {
     clearTask();
     cafe.unmount();
     docPanel.close(true);
+    dialogue.clear(); // 치고 있던 대사도 그만둠: 처음 화면에서 Space 가 지난 대사를 넘기지 않게
   },
 
   isRunning() { return Boolean(session); },

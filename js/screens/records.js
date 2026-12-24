@@ -26,12 +26,12 @@ export const recordLines = () => Object.values(RECORD_SAY);
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const two = (n) => String(n).padStart(2, '0');
-function today() {
+export function today() {
   const d = new Date();
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
 /** 파일 이름에 못 쓰는 글자 빼기 */
-const safe = (s) => String(s).replace(/[\\/:*?"<>|\s.]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || '학생';
+export const safe = (s) => String(s).replace(/[\\/:*?"<>|\s.]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || '학생';
 
 /** 브라우저: 다운로드 폴더에 저장 · 설치용 앱: 저장할 곳을 묻는 창 */
 export function downloadFile(name, text, type = 'application/json') {

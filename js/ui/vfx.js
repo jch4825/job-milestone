@@ -9,6 +9,7 @@ import { $, h } from '../core/dom.js';
 import { img } from '../core/assets.js';
 
 let layer = null;
+let gen = 0; // clear() 마다 오름: 날아가던 별이 지워진 뒤 도착 반짝이를 터뜨리지 않게
 
 const C = { red: '#E3262E', yellow: '#FFD43B', mint: '#16A99A', sky: '#3D8BD9', ink: '#17141C', cream: '#FFF7E8', gold: '#F2C230' };
 
@@ -97,7 +98,7 @@ export const vfx = {
 
   /** 요소 가운데에서 반짝 */
   sparkleAt(el, opts = {}) {
-    if (!el) return;
+    if (!el || !layer || !el.isConnected) return;
     const { x, y } = centerOf(el);
     vfx.burst('sparkle', x, y, { n: 14, colors: ['#FFFFFF', '#FFF2B0', C.yellow], ...opts });
     if (level() === 1) {
@@ -112,6 +113,7 @@ export const vfx = {
     if (!lv || !layer || !toEl) return;
     const a = from instanceof Element ? centerOf(from) : from;
     const b = centerOf(toEl);
+    const my0 = gen;
     const jobs = [];
     for (let i = 0; i < n; i++) {
       const el = part('star', a.x, a.y, 70);
@@ -124,6 +126,7 @@ export const vfx = {
       ], 780 + i * 120, 'cubic-bezier(.5,0,.4,1)'));
     }
     await Promise.all(jobs);
+    if (my0 !== gen || !toEl.isConnected) return; // 그사이 clear()(되감기·나가기)
     vfx.burst('sparkle', b.x, b.y, { n: 8, dist: [30, 80], size: [20, 40], colors: [C.yellow, '#fff'] });
     toEl.classList.remove('vfx-hit');
     void toEl.offsetWidth;
@@ -185,5 +188,5 @@ export const vfx = {
     }
   },
 
-  clear() { layer?.replaceChildren(); },
+  clear() { gen += 1; layer?.replaceChildren(); },
 };

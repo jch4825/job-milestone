@@ -1,7 +1,7 @@
 /**
  * 선생님 모드 (PIN 보호)
- *  - 학생 관리, 진행·스킬·판단 기록(되감기 횟수), 아차 탐색, 기분 기록, 면접 답변
- *  - 인쇄용 보고서, CSV 저장, 모든 이야기 열기, 설정 잠금, LLM 연결 시험
+ *  - 학생 관리, 진행·스킬·판단 기록(되감기 횟수·걸린 시간·몇 번째 플레이), 처음과 최근 비교, 4막 근무 기록, 쉬기와 도움 요청, 아차 탐색, 기분 기록, 면접 답변
+ *  - 인쇄용 보고서, CSV 저장(기록 한 줄에 한 행) — 표에 넣을 줄은 js/core/report.js, 모든 이야기 열기, 설정 잠금, LLM 연결 시험
  *  - 제작·저작권 정보(제작 및 데이터 투명성, 요청 기록, 그림 프롬프트, 음악 저작권): credits.js
  *  - 기록 파일: 학생 한 명 · 학급 전체(이 기기의 모든 학생) 저장, 여러 파일 한꺼번에 불러오기(records.js, 2026-10-17)
  *  기록은 이 기기에만 있습니다. 내보내기는 선생님이 직접 할 때만 파일로 만들어집니다.
@@ -20,7 +20,8 @@ import { tts } from '../av/tts.js';
 import { ov } from '../ui/overlays.js';
 import { openScreen, segmented, row } from './screen.js';
 import { showCredits } from './credits.js';
-import { saveRecordFile, loadRecordFiles } from './records.js';
+import { saveRecordFile, loadRecordFiles, downloadFile, safe, today } from './records.js';
+import { fmtDate, fmtSec, stars, decisionRows, playRows, compareRows, compareSummary, shiftRows, shiftSummary, supportRows, toCSV } from '../core/report.js';
 
 function pinPad() {
   return new Promise((resolve) => {
@@ -49,29 +50,40 @@ function fmtMs(ms) {
   return m < 60 ? `${m}분` : `${Math.floor(m / 60)}시간 ${m % 60}분`;
 }
 
-function fmtDate(t) {
-  if (!t) return '-';
-  const d = new Date(t);
-  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const table = (head, rows, small = true) => h('table', { class: `tc-table ${small ? 'small' : ''}` },
+  h('thead', {}, h('tr', {}, ...head.map((t) => h('th', { text: t })))),
+  h('tbody', {}, ...rows.map((r) => h('tr', {}, ...r.map((t) => h('td', { text: String(t ?? '') }))))));
+
+/** 처음과 최근: 두 번 넘게 한 장면이 어떻게 달라졌는지(그 학생 안에서만 견줌) */
+function compareSection(p) {
+  const rows = compareRows(p);
+  const out = [h('h3', { text: '처음과 최근 (같은 장면을 다시 했을 때)' })];
+  if (!rows.length) return [...out, h('p', { class: 'tc-line', text: '아직 다시 한 장면이 없어요. 한 이야기를 처음부터 다시 하면 여기에 나와요.' })];
+  const s = compareSummary(rows);
+  const one = (r) => `되감기 ${r.rewinds} · ${stars(r.level)}${r.ms === null ? '' : ` · ${fmtSec(r.ms)}`}`;
+  return [...out,
+    h('p', { class: 'tc-line', text: `다시 한 장면 ${s.n}개 · 되감기 평균 ${s.first.rewinds.toFixed(1)} → ${s.last.rewinds.toFixed(1)}번 · 별 평균 ${s.first.level.toFixed(1)} → ${s.last.level.toFixed(1)}개 · 스스로 한 번에(★★★) ${s.first.alone} → ${s.last.alone}개` }),
+    table(['이야기', '장면', '해 본 횟수', '처음', '최근'], rows.map((r) => [r.ep, r.what, r.times, one(r.first), one(r.last)]))];
 }
 
-function decisionRows(p) {
-  return p.log.filter((l) => ['decide', 'ask', 'mini'].includes(l.type)).map((l) => ({
-    ep: getEpisode(l.ep)?.label || l.ep,
-    what: l.type === 'mini' ? `미니게임: ${l.name}` : (l.q || l.id),
-    skill: l.skill ? SKILLS[l.skill]?.name : '',
-    rewinds: l.type === 'mini' ? (l.attempts || 1) - 1 : (l.rewinds || 0),
-    extra: l.type === 'mini' ? `실수 ${l.mistakes}` : l.type === 'ask' ? `대답: ${l.mode === 'chips' ? '골라서' : l.mode === 'type' ? '글자' : '말'}` : (l.helps ? `도와주세요 ${l.helps}` : ''),
-    level: l.level,
-    at: l.at,
-    tried: (l.tried || []).join(' / '),
-  }));
+/** 4막: 근무판(계획)과 수습 */
+function shiftSection(p) {
+  const rows = shiftRows(p);
+  if (!rows.length) return [];
+  const s = shiftSummary(rows);
+  const q = (v) => (v === null ? '-' : v);
+  return [
+    h('h3', { text: '근무판 기록 (4막 · 매일 매일 카페 생활)' }),
+    h('p', { class: 'tc-line', text: `계획 때문에 생긴 일 없이 끝낸 날 ${s.clean} / ${s.n}일${s.known ? ` · 도움도 고치기도 없이 처음 짠 근무판 그대로 끝낸 날 ${s.alone} / ${s.known}일${s.known < s.n ? '(새 기록부터 셈)' : ''}` : ''}` }),
+    table(['날짜', '이야기', '몇 번째', '근무판 짠 횟수', '도움', '계획 때문에 생긴 일', '계획 별', '직접 한 일', '실수', '수습 별', '웃은 손님'],
+      rows.map((r) => [fmtDate(r.at), r.ep, r.run, q(r.plans), q(r.helps), q(r.planFails), stars(r.plan), q(r.hands), q(r.mistakes), stars(r.handle), `${r.smiles} / ${r.guests}`]))];
 }
 
 function report(p) {
   const st = p.stamps || {};
   const done = EPISODES.filter((e) => p.progress.done[e.id]);
   const rows = decisionRows(p);
+  const plays = playRows(p);
   const got = new Set(p.oops || []);
   const fl = Object.fromEntries(FEELINGS.map((f) => [f.id, f.label]));
   const std = new Set(SKILL_ORDER.flatMap((k) => SKILLS[k].std));
@@ -84,15 +96,19 @@ function report(p) {
       h('thead', {}, h('tr', {}, ...['스킬', '별', '단계', '횟수', '연계 성취기준'].map((t) => h('th', { text: t })))),
       h('tbody', {}, ...SKILL_ORDER.map((k) => {
         const s = st[k];
-        return h('tr', {}, h('td', { text: SKILLS[k].name }), h('td', { text: s ? '★'.repeat(s.best) + '☆'.repeat(3 - s.best) : '-' }),
-          h('td', { text: s ? LEVELS[s.best].short : '-' }), h('td', { text: s ? String(s.count) : '0' }), h('td', { text: SKILLS[k].std.join(' ') }));
+        return h('tr', {}, h('td', { text: SKILLS[k].name }), h('td', { text: (s && stars(s.best)) || '-' }),
+          h('td', { text: LEVELS[s?.best]?.short || '-' }), h('td', { text: s ? String(s.count) : '0' }), h('td', { text: SKILLS[k].std.join(' ') }));
       }))),
+    plays.length ? h('h3', { text: '이야기마다 (시작 = 처음부터 시작한 횟수)' }) : null,
+    plays.length ? table(['이야기', '제목', '시작', '마침', '걸린 시간', '마지막으로 마친 때'], plays.map((r) => [r.ep, r.title, r.starts, r.done, r.time, fmtDate(r.at)])) : null,
+    ...compareSection(p),
+    ...shiftSection(p),
+    h('h3', { text: '쉬기와 도움 요청' }),
+    table(['행동', '횟수', '이야기'], supportRows(p).map((r) => [r.name, r.n, r.where])),
     h('h3', { text: '판단 기록 (되감기 = 다시 시도한 횟수)' }),
     rows.length
-      ? h('table', { class: 'tc-table small' },
-        h('thead', {}, h('tr', {}, ...['이야기', '장면', '스킬', '되감기', '별', '해 본 다른 길', '비고'].map((t) => h('th', { text: t })))),
-        h('tbody', {}, ...rows.map((r) => h('tr', {}, h('td', { text: r.ep }), h('td', { text: r.what }), h('td', { text: r.skill }), h('td', { text: String(r.rewinds) }),
-          h('td', { text: r.level ? '★'.repeat(r.level) : '' }), h('td', { text: r.tried }), h('td', { text: r.extra })))))
+      ? table(['날짜', '이야기', '몇 번째', '장면', '스킬', '되감기', '별', '걸린 시간', '해 본 다른 길', '비고'],
+        rows.map((r) => [fmtDate(r.at), r.ep, r.run, r.what, r.skill, r.rewinds, stars(r.level), r.time, r.tried, r.extra]))
       : h('p', { text: '아직 기록이 없어요.' }),
     h('h3', { text: `아차 노트 (실패 결과 탐색) ${ALL_OOPS.filter((o) => got.has(o.id)).length} / ${ALL_OOPS.length}` }),
     h('ul', { class: 'tc-oops' }, ...ALL_OOPS.filter((o) => got.has(o.id)).map((o) => h('li', { text: `[${getEpisode(o.ep)?.label || o.ep}] ${o.title}` }))),
@@ -102,21 +118,6 @@ function report(p) {
     (p.interview || []).length ? h('ul', { class: 'tc-iv' }, ...p.interview.map((iv) => h('li', { text: `${iv.q} → ${iv.answer} (${iv.mode})` }))) : null,
     h('h3', { text: '연계 성취기준 (2022 개정 특수교육 기본교육과정 고등학교 진로와 직업)' }),
     h('ul', { class: 'tc-std' }, ...[...std].sort().map((c) => h('li', { text: `${c} ${STANDARDS[c] || ''}` }))));
-}
-
-function toCSV(p) {
-  const head = ['학생', '시각', '이야기', '장면', '스킬', '되감기', '별', '해 본 다른 길', '비고'];
-  const lines = [head];
-  for (const r of decisionRows(p)) lines.push([p.name, fmtDate(r.at), r.ep, r.what, r.skill, r.rewinds, r.level || '', r.tried, r.extra]);
-  return `﻿${lines.map((l) => l.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n')}`;
-}
-
-function download(name, text) {
-  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
-  const a = h('a', { href: URL.createObjectURL(blob), download: name });
-  document.body.append(a);
-  a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 
 function printReport(p) {
@@ -203,7 +204,7 @@ function dashboard() {
     main.replaceChildren(
       h('div', { class: 'tc-actions' },
         h('button', { class: 'btn btn-red', onclick: (e) => { e.stopPropagation(); printReport(p); } }, h('i', { html: ICON('note') }), h('span', { text: '보고서 인쇄' })),
-        h('button', { class: 'btn', onclick: (e) => { e.stopPropagation(); download(`마일스톤_${p.name}_${new Date().toISOString().slice(0, 10)}.csv`, toCSV(p)); } }, h('i', { html: ICON('checklist') }), h('span', { text: 'CSV로 저장' })),
+        h('button', { class: 'btn', onclick: (e) => { e.stopPropagation(); downloadFile(`마일스톤_${safe(p.name)}_${today()}.csv`, toCSV(p), 'text/csv;charset=utf-8'); } }, h('i', { html: ICON('checklist') }), h('span', { text: 'CSV로 저장' })),
         h('button', { class: 'btn', onclick: (e) => { e.stopPropagation(); saveRecordFile([p.id]); } }, h('i', { html: ICON('file_save') }), h('span', { text: '기록 파일로 저장' })),
         h('button', { class: 'btn', onclick: (e) => { e.stopPropagation(); store.selectProfile(p.id); reload = true; ov.toast(`${p.name} 학생으로 바꿨어요`, 'idcard'); renderAll(); } }, h('i', { html: ICON('idcard') }), h('span', { text: active ? '지금 하는 학생' : '이 학생으로 하기' }))),
       row('모든 이야기 열기', segmented([[false, '순서대로'], [true, '모두 열기']], Boolean(p.progress.unlockedAll), (v) => store.setUnlockedAll(p.id, v)), '수업에서 원하는 에피소드로 바로 갈 수 있어요.'),

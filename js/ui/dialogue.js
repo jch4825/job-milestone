@@ -34,6 +34,7 @@ let advanceResolve = null;
 let current = null;
 let autoOn = false;
 let lineNo = 0;
+let replayP = null; // [다시 듣기]로 다시 읽는 목소리: 자동 넘김은 이 말이 끝난 뒤부터 다시 셈
 const history = [];
 const lastFace = {}; // 무대에 없는 사람의 마지막 표정(대화창 얼굴 아이콘용)
 
@@ -71,6 +72,10 @@ async function typeOut(targets, myLine) {
   if (myLine === lineNo) typing = false;
 }
 
+/** 대사 위에 창(멈춤·설정·수첩·말 사전·확인 창)이 열려 있음: 그동안은 넘기지 않음(advance 와 같은 기준) */
+const BLOCK_SEL = '#layer-screen .scr, #layer-modal .ov, #layer-overlay .ov';
+const blockedNow = () => Boolean(document.querySelector(BLOCK_SEL));
+
 function waitAdvance(voiceP, len) {
   const token = ++waitToken;
   return new Promise((resolve) => {
@@ -81,9 +86,16 @@ function waitAdvance(voiceP, len) {
     };
     if (autoOn) {
       const [base, per] = AUTO[store.settings().auto] || AUTO.normal;
-      voiceP.then(() => sleep(base + per * len)).then(() => {
-        if (token === waitToken && advanceResolve) advanceResolve();
-      });
+      // 창이 열려 있으면 기다렸다가, 닫힌 뒤 한 번 더 쉬고 넘김. 기다리는 사이 [자동]을 끄면 넘기지 않음
+      let held = false;
+      const go = () => {
+        if (token !== waitToken || !advanceResolve || !autoOn) return;
+        if (replayP) { const p = replayP; replayP = null; p.then(() => sleep(base + per * len)).then(go); return; }
+        if (blockedNow()) { held = true; setTimeout(go, 300); return; }
+        if (held) { held = false; setTimeout(go, base); return; }
+        advanceResolve();
+      };
+      voiceP.then(() => sleep(base + per * len)).then(go);
     }
   });
 }
@@ -123,7 +135,7 @@ export const dialogue = {
 
   /** 넘기기 (처리했으면 true) */
   advance() {
-    if (document.querySelector('#layer-screen .scr, #layer-modal .ov, #layer-overlay .ov')) return false;
+    if (blockedNow()) return false;
     if (typing) { skipReq = true; bus.emit('dialogue:tap'); return true; }
     if (advanceResolve) { bus.emit('dialogue:tap'); advanceResolve(); return true; }
     return false;
@@ -145,6 +157,7 @@ export const dialogue = {
     const t = fill(b.text);
     const label = speakerLabel(who, kind);
     current = { kind, who, text: t };
+    replayP = null;
 
     box.className = `dlg k-${kind}${who ? ' has-face' : ''}`;
     if (who) {
@@ -216,7 +229,7 @@ export const dialogue = {
 
   replay() {
     if (!current) return;
-    tts.speak(current.text, voiceOf(current.who, current.kind), { force: true });
+    replayP = tts.speak(current.text, voiceOf(current.who, current.kind), { force: true });
   },
 
   show() { box.classList.remove('is-hidden'); },

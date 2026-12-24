@@ -100,7 +100,7 @@ export const stage = {
 
   async setBg(id, variant) {
     if (state.cg) stage.setCg(null);
-    if (state.bg === id && state.variant === variant) return;
+    if (state.bg === id && state.variant === (variant || null)) return; // 변형 없이 부르면(undefined) 저장된 null 과 같음: 같은 배경을 다시 그리지 않음
     state.bg = id;
     state.variant = variant || null;
     const next = showingA ? bgB : bgA;
@@ -139,6 +139,8 @@ export const stage = {
       const el = slotEl(slot);
       if (!want) {
         if (el) {
+          // 표정 바꿈(m-pop)·몸짓(m-nod 등)이 남아 있으면 그 움직임이 이겨 퇴장이 보이지 않음
+          el.classList.remove(...[...el.classList].filter((c) => c.startsWith('m-')));
           el.classList.add('m-out');
           setTimeout(() => el.remove(), dur(320));
         }
@@ -180,6 +182,7 @@ export const stage = {
           el.classList.remove('m-pop');
           void el.offsetWidth;
           el.classList.add('m-pop');
+          setTimeout(() => el.classList.remove('m-pop'), dur(320)); // 끝나면 뗌: 몸짓이 끝난 뒤 다시 튀지 않게
         }
       } else {
         const photo = el?.querySelector('.pol-photo');
@@ -201,7 +204,7 @@ export const stage = {
 
   /** 감정 이모트 (무대에 없으면 false) */
   emote(who, kind) {
-    const el = stageEl.querySelector(`[data-char="${who}"]`);
+    const el = stageEl.querySelector(`[data-char="${who}"]:not(.m-out)`); // 자리를 옮기는 중이면 나가는 그림 말고 새 그림
     if (!el) return false;
     popEmote(el, kind);
     return true;
@@ -223,7 +226,7 @@ export const stage = {
     stageEl.querySelectorAll('.stand.talking').forEach((el) => el.classList.remove('talking', 'mouth'));
     talkWho = on ? who : null;
     if (!on) return;
-    const el = stageEl.querySelector(`.stand[data-char="${who}"]`);
+    const el = stageEl.querySelector(`.stand[data-char="${who}"]:not(.m-out)`);
     if (!el?.querySelector('.st-talk')) return;
     el.classList.add('talking');
     talkTimer = setInterval(() => {
@@ -233,7 +236,7 @@ export const stage = {
   },
 
   motion(who, type) {
-    stageEl.querySelectorAll(`[data-char="${who}"]`).forEach((el) => {
+    stageEl.querySelectorAll(`[data-char="${who}"]:not(.m-out)`).forEach((el) => {
       const cls = `m-${type}`;
       el.classList.remove(cls);
       void el.offsetWidth;
@@ -281,6 +284,11 @@ export const stage = {
   },
 
   clear() {
+    // 배경도 비움: 앞 이야기의 배경이 남아 다음 이야기가 배경을 부르기 전까지 비치지 않게
+    state.bg = null;
+    state.variant = null;
+    bgA?.replaceChildren();
+    bgB?.replaceChildren();
     stageEl.replaceChildren();
     state.cast = { left: null, center: null, right: null };
     stage.setCg(null);

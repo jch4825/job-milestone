@@ -41,7 +41,7 @@ function newProfile(name) {
     updatedAt: Date.now(),
     settings: { ...CONFIG.DEFAULT_SETTINGS },
     settingsLocked: false,
-    progress: { done: {}, checkpoint: null, unlockedAll: false },
+    progress: { done: {}, runs: {}, checkpoint: null, unlockedAll: false }, // runs: 이야기 -> { n: 몇 번째, end: 마친 시각 }
     flags: {},
     stamps: {},      // skill -> { best, count, last }
     log: [],         // 과제 기록
@@ -108,6 +108,7 @@ function normalizeProfile(raw) {
     progress: {
       ...pr,
       done: obj(pr.done),
+      runs: Object.fromEntries(Object.entries(obj(pr.runs)).filter(([, v]) => isObj(v) && Number.isFinite(v.n))),
       checkpoint: isObj(pr.checkpoint) ? pr.checkpoint : null,
       unlockedAll: Boolean(pr.unlockedAll),
       ending: isObj(pr.ending) ? pr.ending : undefined,
@@ -132,11 +133,32 @@ function normalizeProfile(raw) {
 const onlyIn = (b, a) => Object.fromEntries(Object.entries(b).filter(([k]) => !(k in a)));
 const later = (a, b, key) => (!a ? b || null : !b ? a : (num(b[key]) > num(a[key]) ? b : a));
 const union = (a, b) => [...new Set([...a, ...b])];
-function unionBy(a, b, key, cap = 0) {
+function unionBy(a, b, key) {
   const seen = new Map();
   for (const x of [...a, ...b]) if (!seen.has(key(x))) seen.set(key(x), x);
-  const out = [...seen.values()].sort((x, y) => num(x.at) - num(y.at));
-  return cap && out.length > cap ? out.slice(out.length - cap) : out;
+  return [...seen.values()].sort((x, y) => num(x.at) - num(y.at));
+}
+
+/**
+ * 기록이 LOG_CAP 줄을 넘으면 오래된 것부터 덜어 냄. 단, 장면마다 처음 한 기록과 근무 정산은 남김
+ * ('처음과 최근'을 견주려면 첫 기록이 있어야 함). 매일 매일 카페 생활은 날마다 다른 이야기라 한 장면으로 침
+ */
+const LOG_CAP = 2000;
+const FIRSTS = new Set(['decide', 'ask', 'interview', 'mini', 'board']);
+function trimLog(log, to = LOG_CAP) {
+  let extra = log.length - to;
+  if (extra <= 0) return log;
+  const seen = new Set();
+  const keep = log.map((l) => {
+    if (l.type === 'shift') return true;
+    if (!FIRSTS.has(l.type)) return false;
+    const key = `${l.type}|${l.ep}|${l.id}`.replace(/daily:\d+:\d+/g, 'daily');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const out = log.filter((_, i) => keep[i] || extra-- <= 0);
+  return out.length > to ? out.slice(out.length - to) : out;
 }
 
 /**
@@ -150,6 +172,11 @@ function mergeProfiles(a, b) {
   for (const [ep, v] of Object.entries(old.progress.done)) {
     const c = done[ep];
     done[ep] = c ? { ...v, ...c, at: Math.max(num(c.at), num(v.at)), times: Math.max(num(c.times), num(v.times)) } : v;
+  }
+  const runs = { ...cur.progress.runs };
+  for (const [ep, v] of Object.entries(old.progress.runs)) {
+    const c = runs[ep];
+    runs[ep] = c ? { n: Math.max(num(c.n), num(v.n)), end: Math.max(num(c.end), num(v.end)) } : v;
   }
   const stamps = { ...cur.stamps };
   for (const [k, v] of Object.entries(old.stamps)) {
@@ -172,9 +199,9 @@ function mergeProfiles(a, b) {
     ...onlyIn(old, cur),
     createdAt: Math.min(num(old.createdAt, Date.now()), num(cur.createdAt, Date.now())),
     updatedAt: Math.max(num(old.updatedAt), num(cur.updatedAt)),
-    progress: { ...cur.progress, ...onlyIn(old.progress, cur.progress), done, checkpoint, unlockedAll: old.progress.unlockedAll || cur.progress.unlockedAll, ending, daily },
+    progress: { ...cur.progress, ...onlyIn(old.progress, cur.progress), done, runs, checkpoint, unlockedAll: old.progress.unlockedAll || cur.progress.unlockedAll, ending, daily },
     stamps,
-    log: unionBy(cur.log, old.log, (l) => `${l.at}|${l.type}|${l.id ?? ''}|${l.ep ?? ''}`, 2000),
+    log: trimLog(unionBy(cur.log, old.log, (l) => `${l.at}|${l.type}|${l.id ?? ''}|${l.ep ?? ''}`)),
     diary: unionBy(cur.diary, old.diary, (d) => `${d.at}|${d.ep}`),
     interview: unionBy(cur.interview, old.interview, (d) => `${d.at}|${d.q}`),
     terms: union(cur.terms, old.terms),
@@ -270,6 +297,29 @@ export const store = {
     if (p.progress.checkpoint?.ep === epId) p.progress.checkpoint = null;
     touch(p);
     saveNow();
+  },
+  /**
+   * 이 이야기를 몇 번째 하는지(기록마다 run 으로 남음). 처음부터 시작할 때마다 1씩 오르고, 이어 하기·저장 불러오기는 그때의 번호 그대로.
+   * 저장한 뒤에 그 이야기를 마쳤으면(마친 이야기의 저장 칸을 다시 불러옴) 새로 하는 것으로 셈
+   */
+  startRun(epId, resume = null) {
+    const p = active();
+    if (!p) return 1;
+    const runs = p.progress.runs || (p.progress.runs = {});
+    const cur = runs[epId] || {};
+    const done = p.progress.done[epId]; // 이 칸이 생기기 전에 한 기록은 마친 횟수로 짐작
+    const last = Math.max(num(cur.n), num(done?.times));
+    const same = resume && num(resume.savedAt) >= Math.max(num(cur.end), num(done?.at));
+    const n = same ? num(resume.run) || num(cur.n) || last + 1 : last + 1;
+    runs[epId] = { ...cur, n: Math.max(num(cur.n), n) };
+    save();
+    return n;
+  },
+  endRun(epId) {
+    const r = active()?.progress.runs?.[epId];
+    if (!r) return;
+    r.end = Date.now();
+    save();
   },
   /** 엔딩을 본 기록 { at, times, after: 그때 이야기의 마지막 에피소드 } (없으면 null). 본 뒤에는 모든 이야기가 늘 열림 */
   ending() { return active()?.progress.ending || null; },
@@ -380,7 +430,7 @@ export const store = {
     const p = active();
     if (!p) return;
     p.log.push({ at: Date.now(), ...entry });
-    if (p.log.length > 2000) p.log.splice(0, p.log.length - 2000);
+    if (p.log.length > LOG_CAP) p.log = trimLog(p.log, LOG_CAP - 100); // 조금 넉넉히 덜어 냄(한 줄마다 다시 세지 않게)
     save();
   },
   logs() { return active()?.log || []; },

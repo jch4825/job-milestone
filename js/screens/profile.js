@@ -21,7 +21,9 @@ export const PROFILE_SAY = {
 };
 
 export function showProfileSetup() {
-  const scr = openScreen({ cls: 'scr-profile', title: '처음 시작하기', icon: 'idcard' });
+  // 별명을 정한 뒤(새 학생이 이미 골라짐) [시작하기] 없이 닫으면 표지를 다시 그림: 앞 학생의 이름·[이어하기]가 표지에 남지 않게
+  const state = { made: false, started: false };
+  const scr = openScreen({ cls: 'scr-profile', title: '처음 시작하기', icon: 'idcard', onClose: () => { if (state.made && !state.started) nav.go('title'); } });
   const nameIn = h('input', { class: 'pf-input', type: 'text', maxlength: '12', placeholder: '예: 별빛, 민트, 연필', 'aria-label': '별명' });
   const next = h('button', { class: 'btn btn-big btn-red' }, h('i', { html: ICON('arrow_right') }), h('span', { text: '다음' }));
   const skip = h('button', { class: 'btn btn-soft' }, h('span', { text: '별명 없이 시작' }));
@@ -42,14 +44,15 @@ export function showProfileSetup() {
 
   const go = (name) => {
     const p = store.createProfile(name || '플레이어');
+    state.made = true;
     setTextContext({ player: p.name });
-    step2(scr);
+    step2(scr, state);
   };
   next.addEventListener('click', (e) => { e.stopPropagation(); audio.unlock(); go(nameIn.value.trim()); });
   skip.addEventListener('click', (e) => { e.stopPropagation(); audio.unlock(); go(''); });
 }
 
-function step2(scr) {
+function step2(scr, state) {
   const s = store.settings();
   const set = (k) => (v) => { store.setSetting(k, v); applySettingsToBody(); };
   const sample = h('p', { class: 'set-sample', text: '연우는 오늘 처음으로 혼자 버스를 타요.' });
@@ -67,6 +70,7 @@ function step2(scr) {
   setTimeout(() => start.focus({ preventScroll: true }), 250);
   start.addEventListener('click', (e) => {
     e.stopPropagation();
+    state.started = true;
     scr.close();
     hideTitle();
     nav.go('play', 'prologue');

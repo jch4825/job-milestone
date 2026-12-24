@@ -237,6 +237,7 @@ body.reduce-motion .title-screen .tt-movie video { transition-duration: .4s !imp
 .tc-report h2 { margin-top: 30px; }
 .tc-report h3 { font-size: 30px; margin: 26px 0 10px; }
 .tc-meta { font-size: 26px; font-weight: 700; color: var(--ink-3); }
+.tc-line { margin: 0 0 10px; font-size: 24px; font-weight: 700; color: var(--ink-3); }
 .tc-table { width: 100%; border-collapse: collapse; background: #fff; font-size: 23px; }
 .tc-table th, .tc-table td { border: 2px solid var(--paper-line); padding: 8px 12px; text-align: left; vertical-align: top; }
 .tc-table th { background: var(--ink); color: #fff; font-weight: 800; }

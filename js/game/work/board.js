@@ -51,10 +51,10 @@ function magnet(id, { pinned = false, inSlot = false } = {}) {
 }
 
 /**
- * opts: { title, pool: [자석 id], draft: 지난 계획(되감은 뒤 이어서 고치기), mentor: 'manager', tutorial }
+ * opts: { title, pool: [자석 id], draft: 지난 계획(되감은 뒤 이어서 고치기), mentor: 'manager', tutorial, onHelp: [도움]을 누를 때마다(기록용) }
  * 돌려주는 값: 근무판 { s1: ['…'], … }
  */
-export function board({ title = '오늘의 근무판', pool = [], draft = null, mentor = 'manager', tutorial = false, breakSlots = null } = {}) {
+export function board({ title = '오늘의 근무판', pool = [], draft = null, mentor = 'manager', tutorial = false, breakSlots = null, onHelp = null } = {}) {
   // 쉬는 시간을 넣을 수 있는 칸: 기본은 10:30·11:00 칸, 메모가 정하면(매일 매일 카페 생활) 그 칸만
   const canBreak = (b) => Boolean(b.breakOk) && (!breakSlots || breakSlots.includes(b.id));
   return new Promise((resolve) => {
@@ -183,7 +183,7 @@ export function board({ title = '오늘의 근무판', pool = [], draft = null, 
       (t || okBtn).focus({ preventScroll: true });
     }
 
-    helpBtn.addEventListener('click', (e) => { e.stopPropagation(); audio.sfx('hint'); say(BOARD_SAY.help); });
+    helpBtn.addEventListener('click', (e) => { e.stopPropagation(); audio.sfx('hint'); onHelp?.(); say(BOARD_SAY.help); });
     okBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
       const plan = Object.fromEntries(Object.entries(placed).filter(([, l]) => l.length));

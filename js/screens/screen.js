@@ -13,6 +13,7 @@ const stack = [];
 
 export function openScreen({ cls = '', title = '', icon = 'star', closable = true, onClose = null } = {}) {
   tts.stop();
+  const opener = document.activeElement; // 닫은 뒤 초점을 돌려줄 곳
   const body = h('div', { class: 'scr-body' });
   const closeBtn = closable
     ? h('button', { class: 'btn btn-soft scr-close', 'aria-label': '닫기' }, h('i', { html: ICON('close') }), h('span', { text: '닫기' }))
@@ -38,7 +39,9 @@ export function openScreen({ cls = '', title = '', icon = 'star', closable = tru
       el.classList.remove('is-in');
       setTimeout(() => el.remove(), dur(220));
       audio.sfx('close');
+      tts.stop(); // 창에서 [듣기]로 읽던 말(수첩·설정 견본 등)이 닫은 뒤 이야기·처음 화면 위로 이어지지 않게
       onClose?.();
+      setTimeout(() => input.refocus(opener), 70);
     },
     closable,
   };

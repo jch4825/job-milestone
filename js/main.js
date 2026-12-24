@@ -37,18 +37,24 @@ import { closeAllScreens } from './screens/screen.js';
 import { showSaves } from './screens/saves.js';
 
 let playing = false;
+let playTok = 0; // 이야기를 시작할 때마다 오름: 그사이 나갔거나 다른 이야기를 연 옛 차례는 그만둠
 
 /** resume: 자동 저장(이어하기)부터 · save: 세이브 슬롯에서 불러온 저장 데이터 */
 async function playEpisode(id, { resume = false, save = null } = {}) {
   const ep = getEpisode(id);
-  if (!ep) return;
+  if (!ep) { console.warn(`없는 이야기: ${id}`); return; }
   if (runner.isRunning()) runner.abort();
   closeAllScreens();
   hideTitle();
   audio.unlock();
-  playing = true;
+  const tok = ++playTok;
+  playing = false; // 앞 이야기(저장 칸 불러오기로 그만둔 것)의 playing 도 끔
   await preloadEpisode(ep); // 출근 중 화면: 그날 그림을 미리 받기(웹판)
+  // 출근 중 화면 동안은 멈춤(Esc)·되감기(R)를 열지 않음. 그사이 처음 화면으로 나갔거나 다른 이야기를 열었으면 그만
+  if (tok !== playTok) return;
+  playing = true;
   const result = await runner.play(ep, { resume: save || (resume ? store.checkpoint() : null) });
+  if (tok !== playTok) return; // 그사이 시작된 새 이야기의 playing 을 끄지 않게
   playing = false;
   if (result.status !== 'ended') return;
   if (ep.id === ENDING.id) { await afterEnding(); return; }
@@ -117,8 +123,9 @@ function bindHud() {
   bus.on('hud:memo', () => memo.toggle());
   bus.on('hud:notebook', () => showNotebook());
   bus.on('hud:breathe', async () => {
+    const at = runner.where(); // 어느 이야기의 어느 장면에서 쉬었는지
     const done = await breathe({ note: '천천히, 하나 둘 셋. 언제든 여기서 숨을 고를 수 있어요.' });
-    store.log({ type: 'breathe-self', done });
+    store.log({ type: 'breathe-self', ...at, done });
   });
   bus.on('hud:settings', () => showSettings());
   bus.on('hud:pause', () => showPause());
@@ -128,9 +135,11 @@ function bindHud() {
   });
   document.addEventListener('keydown', (e) => {
     if (!playing) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // Ctrl+R(새로고침) 같은 브라우저 단축키는 그대로
     const tag = (document.activeElement?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea') return;
-    if ((e.key === 'Backspace' || e.key === 'r' || e.key === 'R') && !document.querySelector('#layer-screen .scr, #layer-modal .ov')) {
+    // 아차·되감기 연출·받은 물건 창(#layer-overlay .ov)이 떠 있는 동안도 열지 않음(Esc 멈춤과 같은 기준)
+    if ((e.key === 'Backspace' || e.key === 'r' || e.key === 'R') && !document.querySelector('#layer-screen .scr, #layer-modal .ov, #layer-overlay .ov')) {
       e.preventDefault();
       showRewindList();
     }
@@ -170,7 +179,8 @@ async function boot() {
   await Promise.all([audio.init(), tts.init(), img.init()]);
   tutor.init(); // 그림 목록(손가락 그림)을 읽은 뒤
 
-  nav.register('title', () => { if (runner.isRunning()) runner.abort(); closeAllScreens(); showTitle(); });
+  // 처음 화면: 출근 중 화면(그림 받기)을 기다리던 이야기도 그만둠(playTok)
+  nav.register('title', () => { playTok += 1; playing = false; if (runner.isRunning()) runner.abort(); closeAllScreens(); showTitle(); });
   nav.register('newProfile', showProfileSetup);
   nav.register('hub', showHub);
   nav.register('play', playEpisode);

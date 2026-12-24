@@ -129,6 +129,19 @@ function dailyCard() {
     h('div', { class: 'hub-daily-btns' }, listen, go));
 }
 
+/**
+ * 다음에 할 이야기 칸이 보이게 목록만 굴림: 막이 늘어 4막·엔딩은 굴려야 보임(이어하기 → 아직 안 마친 첫 이야기 → 아직 안 본 엔딩).
+ * scrollIntoView 는 1920×1080 판(#screen)까지 밀 수 있어 쓰지 않음. 판이 줄어 보이는 비율(k)만큼 나눠 셈
+ */
+function showNext(body) {
+  const card = body.querySelector('.hub-ep.resume') || body.querySelector('.hub-ep:not(.done):not(.locked)');
+  if (!card || !body.offsetHeight) return;
+  const br = body.getBoundingClientRect();
+  const r = card.getBoundingClientRect();
+  if (r.top >= br.top && r.bottom <= br.bottom) return;
+  body.scrollTop += (r.top + r.height / 2 - (br.top + br.height / 2)) / (br.height / body.offsetHeight);
+}
+
 export function showHub() {
   const scr = openScreen({ cls: 'scr-hub', title: '근무표', icon: 'calendar' });
   const seen = Boolean(store.ending());
@@ -141,5 +154,6 @@ export function showHub() {
     h('section', { class: `hub-act act-end ${seen ? 'is-clear' : ''}` },
       h('h2', { text: ENDING.label }), h('p', { text: seen ? '언제든 다시 볼 수 있어요' : '마지막 이야기를 마치면 볼 수 있어요' }),
       h('div', { class: 'hub-eps' }, endCard(), seen ? clearNote() : null))));
+  showNext(scr.body);
   return scr;
 }

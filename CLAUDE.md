@@ -64,6 +64,7 @@ js/config.js          전역 설정: JOB, WAGE_TABLE, PAYSLIP, LLM, DEFAULT_SETT
 js/core/
   runner.js           시나리오 실행기: 비트 실행, decide/choose/ask/mini, 스냅숏·되감기, 자동 저장, 도장
   dsl.js              시나리오 작성 함수 (아래 4장)
+  report.js           학습 기록 → 선생님 보고서 표·CSV 줄 (DOM 없음)
   store.js            localStorage 'jobms.v2' : 프로필(학생)별 설정·진행·플래그·도장·로그·말·사진·아차·일기 · 세이브 6칸(saves)
   text.js             {player}/{wage}/{netPay} 치환, 조사, {{말 사전}}·**강조** 파싱, speakable, hashKey(음성 키)
   oops.js             아차 등록부 + showOops(아차 카드 → 되감기 연출)
@@ -184,6 +185,8 @@ assets/               portraits/(표정 초상) · audio/(BGM·효과음·환경
 - 코드에 `tts.speak('새 문장')`을 넣으면 음성 파일이 없어 브라우저 음성으로 읽힙니다. 같은 문장을 `EXTRA`나 미니게임 `xxxLines()`에도 넣고 `npm run voices`를 실행합니다(`voiceCoverage()`로 확인).
 - **저장·불러오기**(`screens/saves.js`, `runner.captureSave()`): 수동 6칸 + 자동 1칸(`progress.checkpoint`). 저장은 *진행 중인 비트가 시작된 순간*(`s.beatSnap`)이고, 점수제 면접 안에서는 면접 처음(`ivStart`)입니다. 근무판(`s.board`)·도장·사진·말도 함께 저장됩니다. 비트가 시작될 때 상태를 바꾸는 새 비트를 만들면 스냅숏에 그 상태가 들어가는지 확인합니다.
 - **기록 파일**(2026-10-17, `screens/records.js` · `store.exportRecords/readRecords/importRecords`): 서버 없이 학생 기록 전체를 `.json` 파일로 저장하고 다른 컴퓨터에서 불러옵니다(서버 저장은 사용자 결정으로 보류). 같은 학생(id)은 `mergeProfiles`로 합칩니다(모으기·최댓값, 별명·설정·flags 는 더 최근 쪽, 같은 파일을 두 번 불러와도 그대로). **프로필에 목록·기록처럼 합쳐야 하는 새 칸을 만들면 `normalizeProfile`·`mergeProfiles`에도 넣습니다**(모르는 칸은 그대로 두지만 더 최근 쪽 값만 남음). 선생님 번호·AI 설정은 파일에 넣지 않습니다. 불러오기는 이야기 밖에서만(저장 화면은 이야기 도중 저장만). 웹판·설치용 앱은 한 코드(브랜치를 나누지 않음).
+- **학습 기록**(2026-12-24, N-36): runner 에서는 `rec(s, { type, … })`으로만 남깁니다(이야기 `ep`·몇 번째 플레이 `run`이 늘 붙음, `store.startRun`). 새 종류를 만들면 `js/core/report.js`의 `KIND`·`note`(CSV)와 필요한 표에도 넣습니다. 학생이 쓰거나 말한 글은 `said(ans)`를 거칩니다('면접 답변 저장'을 켰을 때만 남김). 2,000줄이 넘으면 `trimLog`가 장면마다 첫 기록과 근무 정산을 남기고 덜어 냅니다.
+- **연작과 함께 고치기**: '직업 바리스타'(`C:\AI\game3`)는 이 엔진(runner·input·overlays·tts·stage 등)에서 갈라졌습니다. 공통 엔진의 버그를 한쪽에서 고치면 다른 쪽에도 있는지 봅니다(코드는 이미 달라져 파일째 복사하지 않음).
 - **매일 매일 카페 생활**(무한 모드, 2026-10-15, `js/data/daily.js`): 엔딩을 본 뒤 근무표 제2막 아래 빈자리(`hub.js` dailyCard)에 열립니다. 하루는 만든 에피소드 `daily:주:요일`(`getEpisode`가 만들어 줌, Math.random 없이 늘 같은 하루). 메모 판(`DAY_MEMOS`)마다 아침 상태(start)·손님 배율(busy)·칸마다 더 줄어드는 것(more → `sim.runBlock`의 `day.more`)·쉬는 시간 칸(breakSlots → 근무판)·피크 직전 기준(need)·아침 점검(early)·마감 점검(endCheck)·오전의 작은 일(event)·메모에 맞는 자석 한 장 더(extra, 근무판은 같은 자석 여러 장 가능)를 정합니다. 피크(s6)의 주문서는 그날그날 다름(`dailyOrders`: 작은 주문 + 단체 주문, 단체는 주가 갈수록 10~24개, 블록 비트의 `day.mini.serve_peak.orders` → runner 가 미니게임 옵션에 합침). 손님 이름(SMALL_WHO·GROUP_WHO)이나 PEAK_COUNT·ORDER_MAX_Q 를 바꾸면 `npm run voices`(export-lines 가 모든 경우를 만듦). 판을 더하거나 숫자를 바꾸면 `node tools/daily-balance.mjs`로 **모든 계획을 돌려 풀 수 있는지** 확인합니다(best 가 모두 OK, '한 장 더'에 함정! 없음). 하루가 끝나면 `main.js` afterDaily → 기록(`store.daily()`) → 하루 끝 카드. 자동 플레이는 `autoplay({ episode: 'daily:1:0' })`(하루 끝 카드에서 멈춤). 읽어 주는 말은 고정 문장만(주 번호·돈은 화면에만).
 - **그림 미리 받기**(2026-10-26, `js/ui/loading.js`): 앱을 켜면 `warmAll`이 모든 그림(images.json 의 종류들·초상·픽셀 시트)을 뒤에서 받아 붙잡아 둡니다(받기만, 풀기는 '출근 중' 화면이 그날 그림만: 다 풀면 메모리 수백 MB). 새 그림 종류·폴더를 만들면 warmAll 목록에도 넣습니다. 웹판 캐시는 `npm run build:web`이 만드는 `vercel.json`(`/assets/` 1시간 + stale-while-revalidate)이고, 목록 JSON 은 늘 `cache: 'no-store'`로 받아서 배포하면 바로 바뀝니다(새 목록 JSON 도 같은 방식으로).
 - **웹판**(2026-10-17, Vercel 프로젝트 `jch4825s-projects/job-milestone`): 로컬 AI 면접관은 찾지 않습니다(`llm.js` localPage: 설치용 앱·localhost 만). 저장은 그 브라우저에만 남습니다(옮기기·보관은 기록 파일). **공개(정식 배포 `--prod`, 공개 주소 붙이기)는 사용자 허락을 받은 뒤에만** 합니다. 프로젝트의 첫 배포는 Vercel 이 정식으로 올려 공개 주소가 붙었던 일이 있습니다(떼어 냄).
@@ -194,6 +197,7 @@ assets/               portraits/(표정 초상) · audio/(BGM·효과음·환경
 
 ## 7. 작업 방식 (사용자 선호)
 
+- **쉬운 난이도는 의도한 설계입니다**(발달장애 학생용, 2026-12-24 사용자). 정답이 쉽게 보인다는 이유로 카드·안내를 어렵게 고치자고 하지 않습니다.
 - 큰 단계를 하나 마칠 때마다 **무엇을 보강했는지 중간 보고**하고 `docs/review_v2.md`를 갱신합니다. 사용자가 검수하고 수정합니다.
 - 설정·인물·감정 장면처럼 결정이 필요한 것은 검수 문서의 '검수 포인트'에 적어 확인을 받습니다.
 - 음악·효과음·픽셀 아트는 사용자가 제공할 수 있습니다. 필요하면 `docs/asset_requests.md` 형식으로 요청합니다.

@@ -116,6 +116,7 @@ svg { display: block; }
 /* 확인 창(예/아니요)·글자 입력 창: 전체 화면 창(불러오기·교사 모드 등) 위에서 물어봄 */
 #layer-modal { z-index: 35; pointer-events: none; }
 #layer-modal > * { pointer-events: auto; }
+#layer-modal > .ov-toast { pointer-events: none; } /* 잠깐 뜨는 알림은 누르기를 막지 않음 */
 
 #boot {
   position: fixed; inset: 0; display: grid; place-items: center; z-index: 99;
