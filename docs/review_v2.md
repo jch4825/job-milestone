@@ -703,6 +703,12 @@
 - 🙋 선생님 모드 → 학생 보고서와 CSV 의 칸이 연구대회 보고서에 쓰기 좋은지.
 - 🙋 (제안) 바리스타와 이어 주기: 바리스타 여름 1일에 연우와 도현이 쉬는 날 손님으로 옴(사진에서 본 바닷가 카페). 이 게임 엔딩에 도현이 그 사진을 보여 주는 장면이나 엽서 한 장을 두면 두 이야기가 이어짐. 대사·그림은 사용자가 정함.
 
+### N-37. 배포본·점검용 파일 정리 ✅ (2026-12-24)
+사용자: "일단 이 게임의 배포버전은 모두 삭제한다. 그리고 점검 등을 위해 사용된 파일 등등도 모두 삭제하자. 딱 게임에 필요한 파일들과 깃허브 올릴 때 필요한 파일만 남긴다. 다 고치고 나면 배포파일 만들자." → 목록을 보고 "Vercel은 남기기".
+- **지운 것**: `dist`의 설치 파일 2.0.0·2.0.1과 웹판 폴더, 점검 그림(`assets/_src/_check`·`scratch-file.png`), `tools/__pycache__`, 게임이 쓰지 않던 옛 그림 `assets/sprites` 80개 파일과 설명 문서 2개, 옛 그림 도구 6개(`generate-sd-*`·`validate-sd-*`·`validate-pixel-assets.py`·`process_download_sprites.py`).
+- **남긴 것**: Vercel 웹판 미리 보기(이어 주는 `dist/job-milestone/.vercel`도 남김), `saves`의 기록 파일(GitHub에 올라가지 않게 `.gitignore`에 넣음), 그림·음악 원본 `assets/_src`, 시나리오 검사·자동 플레이·하루 균형 검사 도구, `legacy/v1`, 이전 PRD.
+- **배포 파일은 다 고친 뒤 새로 만듦**(`npm run build:web` · `npm run build:win`).
+
 ## G. 다음 단계 (제안)
 1. 🙋 위 검수 포인트(B-2, B-3, B-7, B-8, C-3, C-6) 확인
 2. 🙋 BGM·효과음 P0 묶음 전달 → `assets/audio/`에 넣고 `npm run assets`

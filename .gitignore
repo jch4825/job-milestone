@@ -7,6 +7,9 @@ dist/
 assets/_src/_check/
 assets/_src/audio/
 
+# 게임에서 저장한 학생 기록 파일(공개 저장소에 올리지 않음)
+saves/
+
 # 시스템·작업 임시 파일
 Thumbs.db
 desktop.ini

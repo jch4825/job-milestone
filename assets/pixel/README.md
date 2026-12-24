@@ -28,8 +28,4 @@ py tools/generate-pixel-assets.py
 
 기존 파일을 의도적으로 교체해야 할 때만 `--force`를 붙입니다.
 
-검수 명령:
-
-```powershell
-py tools/validate-pixel-assets.py
-```
+자른 결과 보기(시트를 바꾼 뒤): `npm run pixel -- --check`
