@@ -429,6 +429,7 @@ Background: one solid flat chroma-key green (#00FF00) over the whole image. No g
 | `rewind_room` | 1920 × 1080 JPG | 아차! → 되감기 배경('되감기 방') | `inside of a giant antique gold pocket watch, warm amber light, large gears and clock hands, soft bokeh, calm and magical, not scary, center area empty` |
 | `cutin_yeonwoo_determined` / `_smile` | 1920 × 360 PNG | 컷인 띠 속 눈 클로즈업 | `extreme close-up horizontal crop of Yeonwoo's eyes and eyebrows, {determined focused look / bright happy smile}, dynamic lighting` |
 | 초상 6인 | 900 × 1100 PNG(normal·smile·worried) | 선생님·봉순 할머니·서진·최 대리·루나·아주머니·등산복 | 인물 블록은 [아트 바이블 4.1](art_bible.md) 그대로 + A 구도 블록 |
+| ✅ 화면 부품(버튼·카드·대화창·메모지·상자) | `assets/ui/*.webp` 14장 | 2026-12-25 Canva 로 만들어 넣음(시트 4장 → `npm run skin`). 아래 `ui_paper`·`ui_cork`·`ui_kraft`·`ui_tape` 는 이것으로 대신해 **더 필요하지 않음** | 전문은 `tools/credits/image_prompts.mjs` 의 `ui:…` |
 | `ui_paper` `ui_cork` `ui_kraft` | 512 × 512, 이어 붙는 무늬 | 종이·코르크·크라프트지 질감 | `seamless tileable texture, {cream receipt paper / cork board / kraft paper}, subtle, flat lighting` |
 | `ui_tape_yellow` `_mint` `_pink` | 320 × 90 PNG | 마스킹테이프 조각 | `strip of washi masking tape, torn ends, {color}, slightly translucent` |
 | `ui_ink` | 512 × 512 PNG | 도장 잉크 질감(모든 도장에 씌움) | `grunge rubber stamp ink texture, red, uneven edges, transparent background` |

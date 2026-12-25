@@ -22,8 +22,9 @@ export const CREDITS_TABS = [
 
 /** AI 도구와 맡은 일 */
 export const AI_TOOLS = [
-  ['Claude Code (Claude Opus 5.5)', 'Anthropic', '프로그램 코드, 이야기 대본과 대사, 문서, 그림 요청서(프롬프트), 소리 자르기·음성 만들기 도구. 모두 선생님의 요청과 검수에 따라 만듦'],
+  ['Claude Code (Claude Opus 5.5·5.6)', 'Anthropic', '프로그램 코드, 이야기 대본과 대사, 문서, 그림 요청서(프롬프트), 화면 부품 그림(Canva로 만듦), 소리 자르기·음성 만들기 도구. 모두 선생님의 요청과 검수에 따라 만듦'],
   ['Google Flow', 'Google', '인물·배경·사진·소품·효과 그림과 표지 영상. 선생님이 직접 만들고 골라서 넣음'],
+  ['Canva 이미지 생성', 'Canva', '버튼·카드·대화창·메모지·상자 같은 화면 부품 그림. 선생님의 요청으로 Claude Code가 프롬프트를 써서 만들고 잘라 넣음'],
   ['Codex', 'OpenAI', '처음의 일하는 장면 픽셀 아트(지금은 대부분 Google Flow 그림으로 바뀜). 파이썬 코드로 점을 찍어 그림(tools/generate-pixel-assets.py)'],
   ['Antigravity (호출명 agy)', 'Google', '첫 기획 의도를 보충한 문서, 저장·불러오기 기초틀, 전체 코드 점검 및 버그 수정'],
   ['Supertonic 3', 'Supertone', '대사 음성 파일. 이 컴퓨터에서 만든 음성 합성(TTS)'],
@@ -37,7 +38,7 @@ export const OVERVIEW = (d) => [
   ['ul', [
     '기획·연출·검수: 이 프로그램의 제작자는 교육 목표, 이야기의 방향, 장면과 게임 방식, 그림과 음악 선택을 정하고, 직접 해 보며 고칠 점을 지시했습니다.',
     `AI에게 한 요청: Claude Code·Antigravity에 한 요청 ${d ? d.requests.length : '-'}건을 '요청 기록' 탭에 원문 그대로 모았습니다. 요청을 받아 만든 것은 '작업 기록' 탭에 있습니다.`,
-    `그림: Google Flow로 만든 그림 ${d ? d.images.filter((i) => i.kind !== 'movies').length : '-'}장과 표지 영상. 장마다 제작 프롬프트를 복기해 '그림' 탭에 적었습니다.`,
+    `그림: Google Flow로 만든 그림 ${d ? d.images.filter((i) => i.kind !== 'movies' && i.kind !== 'ui').length : '-'}장과 표지 영상, Canva로 만든 화면 부품(버튼·카드·대화창·메모지) 시트 4장. 장마다 제작 프롬프트를 복기해 '그림' 탭에 적었습니다.`,
     '음악·효과음: 이 프로그램에 사용된 음악은 저작자가 직접 Humble Bundle에서 구매한 사운드 팩 묶음(GameDev Market 등)에서 골라 잘라 썼습니다. 배경음악 「The Carousel Turn」 한 곡은 저작자가 Google Gemini로 직접 만든 AI 음악입니다. 곡 이름과 작곡가는 \'음악·소리\' 탭에 있습니다.',
   ]],
   ['h', '쓴 AI 도구'],
@@ -66,7 +67,7 @@ export const WORKLOG_INTRO = [
 ];
 
 export const IMAGES_INTRO = [
-  ['p', '이 프로그램에 사용된 이미지 파일은 제작자가 Google Flow로 만들었습니다. Flow에 실제로 넣은 글은 Flow 기록에만 남아 있어서, 같은 그림을 다시 만들 수 있도록 아래 자료로 프롬프트를 복기했습니다.'],
+  ['p', '이 프로그램에 사용된 이미지 파일은 제작자가 Google Flow로 만들었습니다(버튼·카드·대화창 같은 \'화면 부품\'은 Claude가 Canva로 만들었고, 넣은 글을 그대로 옮김). Flow에 실제로 넣은 글은 Flow 기록에만 남아 있어서, 같은 그림을 다시 만들 수 있도록 아래 자료로 프롬프트를 복기했습니다.'],
   ['ul', [
     '대화 기록 그대로: Claude가 대화에서 드린 프롬프트를 그대로 옮김',
     '요청서 바탕 복기: 그림 요청서(docs/image_requests.md · docs/art_bible.md)의 블록을 바탕으로, 실제 그림(전신·흰 배경 등)에 맞춰 다시 씀',
@@ -158,6 +159,7 @@ export const COPYRIGHT_TEXT = [
   ['h', 'AI 도구 약관'],
   ['table', ['도구', '결과물의 권리', '지킬 것'], [
     ['Google Flow', 'Google은 사용자가 만든 결과물의 소유권을 주장하지 않는다고 안내합니다(Flow 도움말).', '결과물에는 보이지 않는 워터마크(SynthID)가 들어 있습니다. 한국 거주자에게는 보이는 표시가 자동으로 붙습니다. Google 이용 약관과 생성형 AI 금지 용도 정책을 따릅니다.'],
+    ['Canva 이미지 생성', '입력한 글의 권리는 이용자에게 남고, 결과물은 이용자가 가진다고 안내합니다(AI Product Terms, Canva 소재를 고쳐 만든 결과물은 빼고).', '결과물이 다른 사람의 것과 비슷할 수 있습니다. AI로 만든 그림임을 밝힙니다(처음 화면 안내와 이 페이지). Canva 소재(사진·요소)는 쓰지 않았습니다.'],
     ['Google Gemini(음악)', '배경음악 「The Carousel Turn」 한 곡을 만들었습니다.', 'Google 이용 약관과 생성형 AI 금지 용도 정책을 따릅니다. 공개 배포 전에 음악 결과물의 이용 조건을 다시 확인합니다.'],
     ['Claude (Anthropic)', '약관을 지키는 조건으로, 결과물에 대한 Anthropic의 권리(있다면)를 이용자에게 넘깁니다.', 'Anthropic 이용 약관과 사용 정책'],
     ['Codex (OpenAI)', '결과물에 대한 OpenAI의 권리(있다면)를 이용자에게 넘깁니다.', 'OpenAI 이용 약관'],

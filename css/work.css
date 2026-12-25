@@ -256,7 +256,7 @@ body.reduce-motion .mg-pop { animation: none !important; }
 .ct-move i svg { width: 64px; height: 64px; }
 .ct-left i svg { transform: scaleX(-1); }
 .ct-place, .wh-bag { min-height: 96px; font-size: 30px; }
-.ct-place i svg, .wh-bag i svg { width: 46px; height: 46px; }
+.ct-place i, .wh-bag i, .ct-place i svg, .wh-bag i svg { width: 46px; height: 46px; }
 .ct-place.ready, .wh-bag.ready { animation: act-pulse 1s ease-in-out infinite; box-shadow: 0 0 0 6px var(--yellow), 6px 6px 0 var(--ink); }
 .ct-wait-btn, .wh-wait { min-height: 76px; font-size: 26px; }
 .ct-status { margin: auto 0 0; padding: 8px 14px; border-radius: 12px; background: var(--cream); font-size: 22px; font-weight: 800; }
@@ -393,7 +393,7 @@ body.reduce-motion .ct-machine-px.ready .ct-drip { animation: none !important; }
 .tg-case-breads { position: absolute; inset: 0; }
 .tg-case-breads > * { position: absolute; transform: translate(-50%, -100%); }
 .tg-drop { min-height: 150px; font-size: 40px; }
-.tg-drop i svg { width: 60px; height: 60px; }
+.tg-drop i, .tg-drop i svg { width: 60px; height: 60px; } /* i 도 함께: 자리만 36px 이면 글자와 겹침 */
 .tg-step { min-height: 76px; font-size: 26px; }
 .tg-drop:disabled, .tg-step:disabled { opacity: .45; }
 

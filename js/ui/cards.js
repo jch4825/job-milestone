@@ -31,6 +31,25 @@ function readLabel(text, force = false) {
 }
 
 /**
+ * 카드의 그림과 글자를 상자가 커지지 않는 만큼 크게(big → mid → 기본). 한 장면의 카드는 모두 같은 크기.
+ * 글이 긴 카드(3장 소리 과부하 등)는 작은 단계로 내려가 넘치지 않음. 문서를 보며 고를 때(가로로 긴 카드)는 그대로
+ */
+const SIZES = ['big', 'mid'];
+function fitCards(box, btns) {
+  box.classList.remove(...SIZES);
+  if (!btns.length || document.body.classList.contains('doc-open')) return;
+  const fits = () => btns.every((b) => {
+    const label = b.querySelector('.card-label');
+    return b.offsetHeight <= parseFloat(getComputedStyle(b).minHeight) + 1 && label.scrollWidth <= label.clientWidth + 1;
+  });
+  for (const size of SIZES) {
+    box.classList.add(size);
+    if (fits()) return;
+    box.classList.remove(size);
+  }
+}
+
+/**
  * order: 보여 줄 순서(화면 자리 → 원래 카드 번호). 판단 카드는 정답 자리가 고르게 퍼지도록
  * js/data/episodes/index.js 가 정한 decide.order 를 씀. 결과의 index 는 늘 원래 카드 번호
  */
@@ -41,6 +60,7 @@ function build(options, { tried = new Set(), glow = -1, variant = '', help = fal
     let selected = -1;
     let done = false;
     let offKey = () => {};
+    let offSet = () => {};
     let focusT = null;
     let box = null; // 이 카드 묶음(모듈의 wrap 은 다음 카드로 바뀔 수 있어 따로 둠)
     const btns = [];
@@ -52,6 +72,7 @@ function build(options, { tried = new Set(), glow = -1, variant = '', help = fal
       timer?.stop();
       clearTimeout(focusT);
       offKey();
+      offSet();
       input.popScope(box);
       clearTimeout(readTimer);
       if (cancelOpen === cleanup) cancelOpen = null;
@@ -111,6 +132,8 @@ function build(options, { tried = new Set(), glow = -1, variant = '', help = fal
     box = h('div', { class: `cards-wrap n${options.length} ${variant} ${timer ? 'timed' : ''}`, role: 'group', 'aria-label': '카드를 골라 보세요' }, timer ? timer.el : null, list, tools);
     wrap = box;
     area.replaceChildren(box);
+    fitCards(box, btns);
+    offSet = bus.on('settings', () => requestAnimationFrame(() => { if (!done) fitCards(box, btns); })); // 글자 크기를 바꾸면 다시 맞춤
     document.body.classList.add('tasking');
     requestAnimationFrame(() => box.classList.add('is-in'));
     input.pushScope(box);

@@ -1,7 +1,7 @@
 /**
  * 그림마다 제작 프롬프트 복기 (tools/export-credits.mjs 가 읽어 선생님 모드 '제작·저작권 정보'에 보여 줌)
  *
- * 그림은 사용자가 Google Flow로 만들었습니다. Flow에 실제로 넣은 글은 Flow 기록에만 남아 있어서,
+ * 그림은 사용자가 Google Flow로 만들었습니다(화면 부품 'ui:…' 넷만 Claude 가 Canva 로 만듦, 2026-12-25). Flow에 실제로 넣은 글은 Flow 기록에만 남아 있어서,
  * 같은 그림을 다시 만들 수 있게 아래 자료로 프롬프트를 복기했습니다.
  *   from: 'chat'   대화에서 드린 프롬프트를 그대로(기록 있음)
  *         'doc'    요청서(docs/image_requests.md · docs/art_bible.md)의 블록을 바탕으로, 실제 그림(전신·흰 배경 등)에 맞춰 복기
@@ -247,6 +247,26 @@ export const IMAGE_PROMPTS = {
     'Background: one solid flat chroma-key green (#00FF00) over the whole image. No grid lines, no borders, no labels, no text, no letters, no numbers, no ground shadows, no lines radiating from anything.',
   ]), note: '참고 그림: 연우 시트 + 가구·소품 시트. 전문은 docs/image_requests.md G-4. 5장 중 정사각형 1장을 쓰고, 빈 양동이만 다른 장에서 가져옴. 먼지는 토끼 모양으로 나와서 2026-11-19 그 시트를 Flow 고치기로 세 칸만 다시 그림: "Keep everything else exactly the same. Only redraw row 6, cells 4-6: three plain clumps of grey dust and lint (small, medium, big), like fluff swept from a floor. No face, no eyes, no ears, no tail, not an animal."' },
   'sheet:manager': { title: '설정화 · 점장님', from: 'look', prompt: P([STYLE + ', plain white background.', 'character design sheet of the cafe manager.', MANAGER + '.', 'color swatches, full-body front view and side view, headshot, three expression headshots: strict disciplined look, serious thoughtful evaluation, proud genuine warm smile, small detail boxes: hand, pocket watch, apron pocket, name tag.']), neg: 'watermark, logo, deformed hands', note: '그림 속 가게 이름(CAFÉ LUMINA)은 옛 이름이라 쓰지 않음' },
+  /* ===== 화면 부품(버튼·카드·대화창·메모지·상자, 2026-12-25): Claude 가 Canva 이미지 생성으로 만듦. 실제로 넣은 글 그대로 ===== */
+  'ui:frames': { title: '화면 부품 1 · 대화창·카드·메모지·영수증', from: 'chat', prompt: `Game UI asset sheet for a cozy bakery cafe visual novel, hand-painted anime illustration style with crisp dark brown ink outlines, soft cel shading and rich material texture. Flat solid pure violet background color #B400FF everywhere, no gradient, no floor, no cast shadows on the background, wide empty gaps between the items. Exactly four separate items, all perfectly front-facing, straight, symmetrical, not tilted, not overlapping:
+1) TOP, very wide: a large horizontal dialogue panel, plain warm cream paper surface (completely empty, smooth, almost flat color) set in a slim polished dark walnut wood frame with small brass corner brackets, rounded corners.
+2) BOTTOM LEFT: a portrait choice card, plain warm cream thick paper, empty, with a slim walnut wood border and tiny brass corner pins, rounded corners.
+3) BOTTOM CENTER: a square yellow sticky note, plain empty, soft paper texture, slightly curled bottom right corner, one strip of translucent cream masking tape at the top center.
+4) BOTTOM RIGHT: a tall blank white cafe receipt paper, plain empty, with zigzag torn top and bottom edges and a subtle paper fold shading.
+Absolutely no text, no letters, no numbers, no icons, no lines on the paper, no people, no logo.`, note: '대화창 틀 panel, 고르기 카드·가운데 창 card(속을 뚫은 card_ring 은 픽셀 매장 틀), 메모지 memo, 영수증 receipt 로 잘라 씀(tools/import-skin.py)' },
+  'ui:buttons': { title: '화면 부품 2 · 에나멜 버튼', from: 'chat', prompt: `Game UI button sheet for a cozy bakery cafe visual novel, hand-painted anime illustration style with crisp dark brown ink outlines, soft cel shading and rich material texture, like small enamel shop signs. Flat solid pure violet background color #B400FF everywhere, no gradient, no cast shadows on the background, wide empty gaps between the items. Exactly eight separate blank wide rounded-rectangle button plates, arranged in a clean grid of 2 columns and 4 rows, all the same size and shape (about 3 times wider than tall), perfectly front-facing, straight, symmetrical. Each plate is glossy enamel with a slim brass rim, a soft highlight along the top edge and a slightly darker thick bottom edge so it looks pressable; the center area is smooth, flat and empty. Colors: row 1 tomato red, warm cream white; row 2 dark charcoal ink, sky blue; row 3 mint teal, mustard yellow; row 4 walnut wood, light gray. Absolutely no text, no letters, no numbers, no icons, no screws in the center, no people, no logo.`, note: '여덟 색 가운데 크림색 하나만 씀. 가운데 색을 비운 틀 btn 으로 만들어, 빨강·민트 같은 색은 게임이 채움' },
+  'ui:badges': { title: '화면 부품 3 · 나무 간판·원판·이름표', from: 'chat', prompt: `Use the two reference sheets only for art style, materials, line quality and lighting (hand-painted anime illustration, crisp dark brown ink outlines, brass rims, glossy enamel, walnut wood). Make a NEW game UI parts sheet on a flat solid pure violet background #B400FF, no gradient, no cast shadows on the background, wide empty gaps between items, all items perfectly front-facing, straight and symmetrical. Exactly nine separate items:
+ROW 1, full width: one very long thin horizontal dark walnut wooden beam sign (about 9 times wider than tall), plain empty center, thin brass line along the bottom edge, small brass end caps left and right.
+ROW 2, four small round-cornered SQUARE enamel button plates of equal size with brass rim: dark charcoal, sky blue, warm cream, tomato red. All empty.
+ROW 3: a round tomato red enamel disc with brass rim, empty; a round mint teal enamel disc with brass rim, empty; a round mustard yellow enamel coin with brass rim, empty; and a wide light gray enamel name plate shaped like a horizontal ribbon tag with a pointed left end and a small brass rivet near the point, empty.
+Absolutely no text, no letters, no numbers, no icons, no people, no logo.`, note: '참조 그림: 화면 부품 1·2. 위쪽 띠 bar, 동그란 받침 disc, 이름표 tag 로 잘라 씀(네모 단추 4개와 원판 2개는 안 씀)' },
+  'ui:boards': { title: '화면 부품 4 · 클립보드·코르크·종이 카드', from: 'chat', prompt: `Use the two reference sheets only for art style, materials, line quality and lighting (hand-painted anime illustration, crisp dark brown ink outlines, brass, walnut wood, warm cream paper). Make a NEW game UI parts sheet on a flat solid pure violet background #B400FF, no gradient, no cast shadows on the background, wide empty gaps between items, all items perfectly front-facing, straight and symmetrical, not tilted. Exactly five separate items:
+1) TOP LEFT, large: a wooden clipboard board seen from the front, landscape, walnut board with a big sheet of plain empty warm cream paper filling almost all of it, a brass clip at the top center.
+2) TOP RIGHT, large: a landscape cork notice board, plain empty light cork surface, slim walnut wood frame.
+3) BOTTOM LEFT: a landscape plain kraft paper card with rounded corners and a thin stitched line along the edge, empty.
+4) BOTTOM CENTER: a landscape mint green tinted plain paper notice card with rounded corners and a slim mint enamel border with tiny brass corner pins, empty.
+5) BOTTOM RIGHT: a landscape plain pale cream paper card with a tomato red enamel border and tiny brass corner pins, rounded corners, empty.
+Absolutely no text, no letters, no numbers, no icons, no printed lines, no people, no logo.`, note: '참조 그림: 화면 부품 1·2. 일정표·크루 카드 clipboard, 근무표 cork, 속마음·수첩 kraft, 안내·미니게임 note_mint, 매일 카페 칸 note_red 로 잘라 씀' },
 };
 
 /** 원래 파일 이름이 SOURCES.md 에 없는 그림 */

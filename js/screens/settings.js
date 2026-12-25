@@ -16,6 +16,7 @@ export function applySettingsToBody(s = store.settings()) {
   b.classList.remove('ts-normal', 'ts-large', 'ts-xlarge', 'theme-pop', 'theme-calm');
   b.classList.add(`ts-${s.textSize}`, `theme-${s.theme}`);
   b.classList.toggle('contrast', Boolean(s.contrast));
+  b.classList.toggle('skin', !s.contrast); // 그림 버튼·틀(css/skin.css). 고대비는 무늬 없는 칸이 더 또렷해서 끔
   const reduce = s.motion === 'reduced';
   b.classList.toggle('reduce-motion', reduce);
 }

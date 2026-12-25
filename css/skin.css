@@ -1,0 +1,196 @@
+/* ==========================================================================
+   직업 마1스톤 - 그림 옷(스킨): 버튼 · 카드 · 대화창 · 메모지 · 상자를 그림으로 (2026-12-25)
+   그림은 assets/ui/*.webp (원본 시트 assets/_src/skin/, 자르기 tools/import-skin.py, npm run skin)
+
+   - 모서리는 그대로 두고 가운데만 늘려 씁니다(border-image). 숫자는 '그림에서 자를 자리 / 화면에서의 두께'.
+     그림의 자를 자리는 장식(모서리 쇠·못·고리) 바깥이어야 뭉개지지 않습니다.
+   - 단추(btn)·동그란 받침(disc)·이름표(tag)는 가운데 색이 비어 있어서, 색은 원래 CSS 의 background 가 채웁니다.
+     그래서 빨강·민트·인물 색·차분 모드 색이 그대로 살아 있습니다.
+   - body.skin 일 때만 입힙니다(고대비 설정이면 꺼짐, js/screens/settings.js). 그림이 없으면 원래 모양이 보입니다.
+   - 글자와 선 아이콘은 그림에 넣지 않습니다(읽어 주기·큰 글자·대비).
+   ========================================================================== */
+
+body.skin {
+  --sk-btn: url("../assets/ui/btn.webp") 66 fill / var(--sk-w, 22px) stretch;
+  --sk-frame: url("../assets/ui/card.webp") 64 fill / var(--sk-w, 34px) stretch;
+  --sk-panel: url("../assets/ui/panel.webp") 100 fill / 60px stretch;
+  --sk-kraft: url("../assets/ui/kraft.webp") 74 fill / var(--sk-w, 44px) stretch;
+  --sk-mint: url("../assets/ui/note_mint.webp") 62 fill / var(--sk-w, 36px) stretch;
+  --sk-red: url("../assets/ui/note_red.webp") 62 fill / var(--sk-w, 36px) stretch;
+  --sk-bar: url("../assets/ui/bar.webp") 62 100 fill / 38px 60px / 0 60px stretch;
+  --sk-disc: url("../assets/ui/disc.webp");
+  --sk-drop: 0 6px 10px rgba(30, 14, 6, .38);
+  --sk-wood: #5B2A17;
+  /* 틀 뒤에 까는 종이색: 화면을 줄이거나 늘릴 때 그림 조각 사이로 가는 선이 비치지 않게(그림 속 종이와 같은 색) */
+  --sk-cream: #FBEACB;
+  --sk-tan: #ECC38B;
+}
+
+/* 작은 설명 글의 회색은 흰 바탕에 맞춘 색: 크림·민트·갈색 종이 위에서는 더 짙게(대비 4.5 이상) */
+body.skin :is(.scr-body, .card, .gloss-card, .confirm-card, .info-card, .got-card, .dd-card, .rv-card, .oops-card, .ld-card, .bf-card, .sch-card, .ck-band, .fin-receipt, .pay-receipt, .iv, .mg, .wk-wb, .wk-bubble) { --gray: #5F554F; }
+
+/* ---------- 단추: 놋쇠 테두리 에나멜 판 ---------- */
+body.skin :is(.btn, .tt-btn, .seg-btn, .nb-tab, .hud-btn, .dlg-btn, .memo-btn, .mg-say, .nb-say, .rs-feel-btn, .iv-tab, .pin-key, .nb-li, .nb-word, .mg-ico, .gloss-ico) {
+  border-image: var(--sk-btn);
+  border-radius: calc(var(--sk-w, 22px) * .95);
+  background-clip: padding-box;
+  box-shadow: var(--sk-drop);
+}
+body.skin .btn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 10px 14px rgba(30, 14, 6, .4); filter: brightness(1.05); }
+body.skin .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 4px rgba(30, 14, 6, .4); }
+body.skin .btn-big { --sk-w: 27px; }
+body.skin :is(.btn-small, .dlg-btn, .nb-say) { --sk-w: 17px; }
+body.skin .memo-btn { --sk-w: 15px; background-color: #FFF8DC; }
+body.skin :is(.mg-say, .mg-ico) { --sk-w: 20px; }
+body.skin .btn-soft { border-width: 4px; }
+
+/* ---------- 동그란 받침 ---------- */
+body.skin :is(.card-ico, .card-num, .card-say, .chip-say, .rv-say, .sv-del, .act-btn:not(.small), .sch-list li b, .oops-ico, .ck-num) {
+  border-color: transparent;
+  background-image: var(--sk-disc), none;
+  background-size: 100% 100%, auto;
+  background-origin: border-box;
+  background-clip: border-box, padding-box;
+  background-repeat: no-repeat;
+}
+body.skin :is(.card-num, .card-say, .chip-say, .rv-say, .sv-del) { box-shadow: 0 3px 5px rgba(30, 14, 6, .4); }
+body.skin .act-btn:not(.small) { padding: 0 50px 26px; line-height: 1.2; word-break: keep-all; text-wrap: balance; box-shadow: 0 20px 50px rgba(0, 0, 0, .5); } /* 긴 글이 놋쇠 테두리에 닿지 않게 */
+body.skin .act-btn:not(.small) svg { width: 124px; height: 124px; }
+
+/* ---------- 위쪽 띠: 나무 간판 ---------- */
+body.skin :is(.hud, .scr-head) { background: var(--sk-wood); border-image: var(--sk-bar); }
+body.skin .hud-btn { background-color: #FFF3DC; color: var(--ink); }
+body.skin .hud-btn:hover { background-color: #fff; }
+body.skin .hud-rewind { background-color: var(--sky); color: #fff; }
+body.skin .hud-rewind.is-off { opacity: 1; background-color: #B9A797; color: #4B3A30; }
+body.skin .hud-clock { background: rgba(0, 0, 0, .34); }
+body.skin .hud-logo { box-shadow: 0 3px 5px rgba(0, 0, 0, .5); }
+
+/* ---------- 메모지: 테이프로 붙인 포스트잇 ---------- */
+body.skin .memo:not(.is-folded) {
+  background: linear-gradient(#FCE596, #FCE596) 8px 4px / calc(100% - 52px) calc(100% - 48px) no-repeat; box-shadow: none; border: 0 solid transparent;
+  border-image: url("../assets/ui/memo.webp") 80 110 110 20 fill / 63px 87px 87px 16px / 32px 0 0 0 stretch;
+  filter: drop-shadow(5px 8px 8px rgba(30, 14, 6, .4));
+}
+body.skin .memo:not(.is-folded) .memo-tape { display: none; }
+body.skin .memo:not(.is-folded) { padding-bottom: 46px; } /* 말린 모서리에 글자가 닿지 않게 */
+
+/* ---------- 대화창 ---------- */
+body.skin .dlg { border: 5px solid var(--sk-wood); border-radius: 22px; background: var(--sk-cream) padding-box; border-image: var(--sk-panel); box-shadow: 0 14px 26px rgba(20, 8, 2, .5); }
+body.skin .dlg:focus-visible { box-shadow: var(--focus) !important; }
+body.skin .dlg.k-think, body.skin .dlg.k-sys { border-radius: 36px; }
+body.skin .dlg.k-think { border-image: url("../assets/ui/kraft.webp") 74 fill / 60px stretch; background-color: var(--sk-tan); }
+body.skin .dlg.k-think .dlg-next { color: #A3121A; }
+body.skin .dlg.k-sys { background-color: #DCEBD0; border-image: url("../assets/ui/note_mint.webp") 62 fill / 48px stretch; }
+body.skin .dlg-name, body.skin .dlg.k-think .dlg-name {
+  isolation: isolate; top: -44px; padding: 13px 40px 15px 62px; border: 0; border-radius: 0; background: none; color: #fff;
+  clip-path: none; box-shadow: none; filter: drop-shadow(0 4px 4px rgba(30, 14, 6, .45)); text-shadow: 0 2px 2px rgba(0, 0, 0, .35);
+}
+body.skin .dlg-name::before, body.skin .dlg.k-think .dlg-name::before {
+  content: ''; display: block; position: absolute; z-index: -2; inset: 5px 5px 5px 6px; width: auto; height: auto; margin: 0; border-radius: 0 10px 10px 0;
+  background: var(--accent, var(--red)); clip-path: polygon(26px 0, 100% 0, 100% 100%, 26px 100%, 0 50%);
+}
+body.skin .dlg-name::after {
+  content: ''; position: absolute; z-index: -1; inset: 0; border: 1px solid transparent;
+  border-image: url("../assets/ui/tag.webp") 60 60 60 140 fill / 23px 23px 23px 52px stretch;
+}
+body.skin .dlg-face { border: 5px solid #C99A4B; }
+
+/* ---------- 고르기 카드 ---------- */
+body.skin .card { background: var(--sk-cream) padding-box; border-color: var(--sk-wood); border-image: var(--sk-frame); box-shadow: 0 12px 20px rgba(20, 8, 2, .45); }
+body.skin .card:hover:not(:disabled), body.skin .card:focus-visible { box-shadow: 0 20px 28px rgba(20, 8, 2, .5); }
+body.skin .card.selected { box-shadow: 0 0 0 8px var(--yellow), 0 14px 22px rgba(20, 8, 2, .45); }
+
+/* ---------- 가운데 뜨는 창 ---------- */
+body.skin :is(.gloss-card, .confirm-card, .info-card, .got-card, .dd-card, .rv-card, .oops-card, .ld-card, .iv, .bf-card, .ck-band) {
+  --sk-w: 46px;
+  background: var(--sk-cream) padding-box; border-color: var(--sk-wood); border-image: var(--sk-frame); box-shadow: 0 24px 44px rgba(10, 4, 0, .5);
+}
+body.skin .sch-card {
+  padding-top: 92px; background: var(--sk-cream) padding-box; border-color: var(--sk-wood); box-shadow: 0 24px 44px rgba(10, 4, 0, .5);
+  border-image: url("../assets/ui/clipboard.webp") 150 64 64 64 fill / 150px 64px 64px 64px / 62px 0 0 0 stretch;
+}
+body.skin .cc-board {
+  padding: 96px 58px 52px; background: var(--sk-cream) padding-box; border-color: var(--sk-wood); box-shadow: 0 30px 60px rgba(0, 0, 0, .5);
+  border-image: url("../assets/ui/clipboard.webp") 150 64 64 64 fill / 150px 64px 64px 64px / 62px 0 0 0 stretch;
+}
+body.skin .cc-clip { display: none; }
+body.skin .cc-paper { border-color: #6E3A20; }
+body.skin :is(.sch-list li, .sch-label, .sch-sub, .gloss-tag, .bf-day, .rv-row, .rv-tag, .hw-poster, .cup-box, .cl-scene) { border-color: #6E3A20; }
+body.skin .fin-receipt { background: linear-gradient(#F5ECE6, #F5ECE6) center / calc(100% - 44px) calc(100% - 44px) no-repeat; border-color: transparent; border-image: url("../assets/ui/receipt.webp") 26 26 26 26 fill / 30px round; box-shadow: 0 30px 40px -20px rgba(0, 0, 0, .7); }
+body.skin .fin-receipt::before { display: none; }
+
+/* ---------- 미니게임 틀 ---------- */
+body.skin .mg { background: #DCEBD0 padding-box; border-radius: 28px; border-image: var(--sk-mint); box-shadow: 0 14px 24px rgba(20, 8, 2, .45); }
+
+/* ---------- 전체 화면 창: 나무 책상 위의 틀 낀 종이 (근무표는 코르크 게시판) ----------
+   원래 안쪽 여백(36 70 60)과 폭이 같게: 바깥 22 + 테두리 30 + 안쪽 18 = 70 */
+body.skin .scr { background: #3A190D; }
+body.skin .scr-body { margin: 10px 22px 14px; padding: 12px 18px 24px; border: 30px solid transparent; background: var(--sk-cream) padding-box; border-image: var(--sk-panel); }
+body.skin .scr-hub .scr-body { background-color: #E39A52; border-image: url("../assets/ui/cork.webp") 40 fill / 30px stretch; }
+body.skin :is(.scr-body, .nb-list, .scr-body *) { scrollbar-color: #A9774A transparent; }
+body.skin .nb-tabs { top: -12px; background: var(--sk-cream); }
+body.skin .scr-body h2 { border-left-color: var(--red); }
+body.skin .hub-act { --sk-w: 30px; background: var(--sk-tan); background-clip: padding-box; border-image: var(--sk-kraft); box-shadow: 0 8px 16px rgba(40, 18, 4, .4); }
+body.skin .hub-act > p { color: var(--ink-2); }
+body.skin :is(.hub-ep, .pf-card, .sv-main) { --sk-w: 26px; background: var(--sk-cream) padding-box; border-image: var(--sk-frame); box-shadow: 0 6px 12px rgba(40, 18, 4, .4); }
+body.skin :is(.hub-ep, .sv-main):hover:not(:disabled) { box-shadow: 0 12px 18px rgba(40, 18, 4, .5); }
+body.skin .hub-ep.resume, body.skin .sv-card.fresh .sv-main { box-shadow: 0 0 0 6px var(--yellow), 0 8px 14px rgba(40, 18, 4, .4); }
+body.skin .pf-card.on { box-shadow: 0 0 0 6px var(--red), 0 8px 14px rgba(40, 18, 4, .4); }
+body.skin .hub-ep.locked { opacity: 1; filter: saturate(.35) brightness(.92) opacity(.72); }
+body.skin .hub-ep .hub-thumb { width: calc(100% + 14px); margin: -7px -7px 4px; border-radius: 4px; border: 0; }
+body.skin .hub-daily { background: var(--sk-cream) padding-box; border-image: var(--sk-red); box-shadow: 0 8px 16px rgba(40, 18, 4, .4); }
+body.skin .hub-clear { background: #DCEBD0 padding-box; border-image: var(--sk-mint); box-shadow: 0 6px 12px rgba(40, 18, 4, .4); }
+body.skin .sv-main { padding: 20px; }
+body.skin .sv-card.auto .sv-main { box-shadow: 0 6px 12px rgba(40, 18, 4, .4); }
+body.skin .sv-file { --sk-w: 40px; padding: 24px 30px; background: var(--sk-tan) padding-box; border-image: var(--sk-kraft); }
+body.skin .sv-file-note span { color: var(--ink-2); }
+
+/* 수첩: 모은 것은 나무 액자, 아직인 것은 바느질한 갈색 종이 */
+body.skin :is(.nb-stamp, .nb-oops-card) { --sk-w: 34px; background: var(--sk-tan) padding-box; border-radius: 24px; border-image: var(--sk-kraft); box-shadow: none; }
+body.skin .nb-stamp { padding: 26px 18px; }
+body.skin .nb-stamp small { color: var(--ink-2); }
+body.skin .nb-stamp:not(.got) .nb-seal { border-color: #B58F5C; color: #B58F5C; }
+body.skin .nb-stamp:not(.got) .nb-stars { color: #6E4415; }
+body.skin .rs-stars { color: #985500; }
+body.skin .nb-stamp.got, body.skin .nb-oops-card.got { --sk-w: 28px; background-color: var(--sk-cream); border-image: var(--sk-frame); box-shadow: 0 6px 12px rgba(40, 18, 4, .35); }
+body.skin .nb-oops-card { padding: 24px 26px; color: #6B4A24; }
+body.skin .nb-say { top: 18px; right: 18px; }
+body.skin .nb-card { border-color: var(--sk-wood); box-shadow: 0 10px 18px rgba(40, 18, 4, .4); }
+body.skin :is(.nb-diary-item, .rs-paper, .set-sample) { border-color: #A9774A; }
+body.skin :is(.nb-li, .nb-word) { --sk-w: 20px; }
+body.skin :is(.nb-li.locked, .nb-word:disabled) { filter: saturate(.3); color: #6B6250; }
+
+/* ---------- 근무판(4장) ---------- */
+body.skin .wk-wb { background: #FDEBCD; padding: 18px 26px; border: 10px solid var(--sk-wood); outline: 0; border-image: url("../assets/ui/panel.webp") 100 fill / 46px stretch; border-radius: 20px; box-shadow: 0 14px 24px rgba(20, 8, 2, .45); }
+body.skin .wk-empty { color: #5F6A72; }
+body.skin .wk-slot.can-break .wk-empty { color: #7A5A00; }
+body.skin .wk-row.peak .wk-time span { color: #BE1A22; }
+body.skin .wk-mag {
+  border-width: 4px; padding-left: 28px; border-radius: 17px; border-image: var(--sk-btn); --sk-w: 19px; box-shadow: 0 4px 6px rgba(30, 14, 6, .35);
+  background-image: linear-gradient(90deg, var(--k, var(--gray)) 0 20px, transparent 20px); background-clip: padding-box;
+}
+body.skin button.wk-mag:hover { box-shadow: 0 8px 12px rgba(30, 14, 6, .4); }
+body.skin .wk-mag.picked { box-shadow: 0 0 0 6px var(--yellow), 0 8px 12px rgba(30, 14, 6, .4); }
+body.skin .wk-pool { --sk-w: 30px; padding: 18px; background: var(--sk-tan) padding-box; border-radius: 22px; border-image: var(--sk-kraft); box-shadow: 0 8px 14px rgba(20, 8, 2, .4); }
+body.skin .wk-bubble { --sk-w: 26px; padding: 16px 22px; border-radius: 22px; background: #DCEBD0 padding-box; border-image: var(--sk-mint); box-shadow: 0 8px 14px rgba(20, 8, 2, .35); }
+body.skin .wk-view { border-radius: 14px; border-image: url("../assets/ui/card_ring.webp") 64 / 32px / 14px stretch; box-shadow: 0 14px 24px rgba(20, 8, 2, .45); }
+body.skin .pay-receipt { background: linear-gradient(#F5ECE6, #F5ECE6) center / calc(100% - 44px) calc(100% - 44px) no-repeat; border-color: transparent; border-image: url("../assets/ui/receipt.webp") 26 fill / 26px round; box-shadow: 0 30px 40px -20px rgba(0, 0, 0, .7); }
+body.skin .pay-receipt::before { display: none; }
+
+/* ---------- 미니게임 안의 물건·종이 ---------- */
+body.skin :is(.hw-tile, .cup-item, .od-item, .mw-tip, .sp-tool, .iv-chip) { --sk-w: 21px; border-image: var(--sk-btn); border-radius: 19px; background-clip: padding-box; box-shadow: 0 5px 8px rgba(30, 14, 6, .32); }
+body.skin .od-in { --sk-w: 15px; border-image: var(--sk-btn); border-radius: 14px; background-clip: padding-box; }
+body.skin .mw-tip.on, body.skin .sp-tool.on { box-shadow: 0 0 0 5px var(--yellow), 0 5px 8px rgba(30, 14, 6, .32); }
+body.skin .od-ticket { background-color: #FAF3EE; border-color: transparent; border-image: url("../assets/ui/receipt.webp") 26 / 24px / 6px round; box-shadow: none; }
+body.skin :is(.cl-list, .mw-postit) {
+  background: linear-gradient(#FCE596, #FCE596) 8px 4px / calc(100% - 52px) calc(100% - 48px) no-repeat; box-shadow: none; border: 0 solid transparent;
+  border-image: url("../assets/ui/memo.webp") 80 110 110 20 fill / 70px 96px 96px 18px / 34px 0 0 0 stretch;
+  filter: drop-shadow(5px 8px 8px rgba(30, 14, 6, .35));
+}
+
+body.skin :is(.ct-card, .ct-field, .tg-field, .wh-field, .sn-stage, .sp-grid) { border-color: #6E3A20; }
+
+/* ---------- 표지 ---------- */
+body.skin .tt-btn { --sk-w: 30px; padding: 12px 26px; }
+body.skin .tt-btn:hover, body.skin .tt-btn:focus-visible { transform: translateY(-4px); box-shadow: 0 12px 18px rgba(0, 0, 0, .55); }

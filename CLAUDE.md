@@ -18,9 +18,10 @@ npm start            # Electron (app:// 프로토콜로 로딩, LLM IPC)
 npm run validate     # 시나리오 검사: 오류 0 이어야 함 (대사·카드·아차·참조·라벨)
 npm run export       # 읽기용 대본 생성 → scenarios/*.md (자동 생성물, 직접 고치지 않기)
 npm run assets       # 소리 assets/audio/{bgm,sfx,amb}/ → manifest.json, 그림 assets/{stand,bg,cg,photos,...}/ · 영상 assets/movies/ → assets/images.json
+npm run skin         # 화면 부품 시트(assets/_src/skin/) → assets/ui/ 버튼·카드·대화창·메모지·상자 틀 (python tools/import-skin.py --check: 자른 결과 보기)
 npm run pixel        # Flow SD 픽셀(assets/_src/pixel/) → assets/pixel/ 연우·매장 배경·소품·효과·가구·미니게임 사람·물건 (일부만: -- room, --check: 자른 결과 보기)
 npm run voices       # 대사 줄 추출 + Supertonic 3 로컬 TTS로 음성 생성 (바뀐 줄만)
-npm run credits      # 선생님 모드 '제작·저작권 정보' 자료(PRD·요청 기록·그림 프롬프트·음악 출처) → assets/credits/credits.json
+npm run credits      # 선생님 모드 '제작·저작권 정보' 자료(PRD·요청 기록·그림 프롬프트·음악 출처) → assets/credits/credits.json (build:web·build:win 이 먼저 저절로 실행)
 npm run build:web    # 웹판 배포용 폴더 → dist/job-milestone (원본·문서·도구 제외). Vercel: npx vercel@64.5.0 deploy dist/job-milestone --scope jch4825s-projects
 npm run build:win    # 설치용 앱(Electron) → dist/직업 마1스톤 Setup {version}.exe · dist/win-unpacked/ (처음 한 번 npm install. 고친 뒤 다시 만들어 PC마다 덮어 설치, 학생 기록은 남음)
                      # 앱 아이콘: python tools/make-icon.py (픽셀 연우 carry_0 → build/icon.ico·icon.png, assets/icon.png). 서명 안 함(검수 문서 N-31)
@@ -58,7 +59,7 @@ npm run build:win    # 설치용 앱(Electron) → dist/직업 마1스톤 Setup 
 
 ```
 index.html            CSP: script-src 'self' (eval·인라인 스크립트 금지), connect-src 는 로컬 Ollama 만
-css/                  base(토큰·테마·인쇄) · ui(게임 화면) · screens(전체 화면 창) · minigames · work(v3 근무판·픽셀 매장·사건 미니게임)
+css/                  base(토큰·테마·인쇄) · ui(게임 화면) · screens(전체 화면 창) · minigames · work(v3 근무판·픽셀 매장·사건 미니게임) · skin(그림 옷: 버튼·카드·창 틀, 맨 뒤에 읽음)
 js/main.js            부트, nav 등록, HUD 이벤트, 에피소드 → 결과 화면 흐름, ?debug 훅(window.__jm)
 js/config.js          전역 설정: JOB, WAGE_TABLE, PAYSLIP, LLM, DEFAULT_SETTINGS, 교사 PIN 기본값
 js/core/
@@ -147,9 +148,15 @@ assets/               portraits/(표정 초상) · audio/(BGM·효과음·환경
   - 원본을 더 큰 그림(업스케일링)으로 바꾸면 `COORD_W`에 옛 원본 너비를 적어 두면 갇힌 배경 좌표를 비율대로 늘려 씁니다. 스탠딩을 넣거나 바꾼 뒤에는 `python tools/face-boxes.py`(대화창 얼굴 아이콘·초상 자르기 값 → `js/data/faceboxes.js`)를 실행합니다. 손님은 `characters.js`의 `standScale: 0.85`로 무대에서 조금 작게 섭니다.
   - 팔과 몸 사이·컵 손잡이 속처럼 **갇힌 배경은 자동으로 못 지웁니다**(흰 셔츠·흰 컵과 색이 같음). `python tools/import-images.py --check 이름…`이 어두운 바탕에 남은 곳을 분홍 번호로 그려 `assets/_src/_check/`에 둡니다. 배경인 곳만 `POCKETS`(한 점)나 `AREAS`(바퀴살처럼 많을 때 범위)에 적습니다. `assets/_src/`는 배포에서 빠집니다(`package.json` build).
 - **소품 그림 쓰는 곳**(`js/data/items.js`의 `artHTML`): 말 사전 카드(`glossary.js`의 `item`), 아차 카드·아침 브리핑(픽토그램 이름 → 소품), 받은 물건(`got(item, 이름)` 비트, 읽어 주지 않음), 되감기 회중시계, 주문서 확인·컵 보관대 미니게임의 물건. **누르는 버튼 안의 선 아이콘은 바꾸지 않습니다**(접근성).
+- **화면 부품 그림**(2026-12-25, 검수 문서 N-39): 버튼·카드·대화창·메모지·상자는 `css/skin.css`가 `assets/ui/*.webp`를 `border-image`(모서리는 그대로, 가운데만 늘림)로 입힙니다. `body.skin`일 때만이고 고대비 설정이면 꺼집니다(`settings.js` applySettingsToBody). 원래 CSS(ui·screens·minigames·work)는 그림이 없거나 꺼졌을 때의 모양이므로 지우지 않습니다.
+  - **새 버튼·상자를 만들면** `skin.css`의 알맞은 목록(단추 · 동그란 받침 · 가운데 창 · 미니게임 틀)에 class를 더합니다. 테두리 두께는 `--sk-w`.
+  - 버튼(btn)·원판(disc)·이름표(tag)는 가운데 색을 비운 틀이라 색은 원래 `background`가 채웁니다(빨강·민트·인물 색·차분 모드). 종이 틀은 뒤에 같은 종이색(`--sk-cream` 등)을 깔아야 화면을 줄였을 때 그림 조각 사이로 가는 선이 비치지 않습니다. 속에 다른 그림이 있는 칸(픽셀 매장)은 속을 뚫은 `card_ring`을 씁니다. 종이가 흰색이 아니므로 회색·노랑 글자는 대비 4.5 이상인지 잽니다(`skin.css`가 종이 안의 `--gray`를 짙게 바꿔 둠).
+  - 고르기 카드는 `cards.js`의 `fitCards`가 그림·글자를 상자가 커지지 않는 만큼 키웁니다(`.cards-wrap.big` → `.mid` → 기본). 카드 높이·글자 크기를 바꾸면 글자 크기 설정 세 가지에서 모든 판단 장면을 다시 잽니다.
+  - 글자·선 아이콘은 그림에 넣지 않습니다. 새 부품은 앞의 시트를 참조 그림으로 넣어 한 장에 모아 만들고, 프롬프트를 `image_prompts.mjs`의 `ui:…`에 적습니다.
 - **배경**: 사용자가 준 일러스트 14장이 `assets/bg/{id}_{variant}.jpg`로 들어 있습니다(원래 파일 이름은 `assets/bg/SOURCES.md`). 그림이 없는 배경(`school` 등)은 `js/data/backgrounds.js`의 SVG로 그립니다. 새 그림은 이름을 맞춰 넣고 `npm run assets`를 실행합니다(이름이 다를 때만 `BG_FILES`에 등록).
 - **표지 영상**(2026-10-16): 크로마키 원본을 `assets/_src/movies/{ID}.mp4`에 두고(원래 이름은 `assets/_src/SOURCES.md`) `npm run movies`(`tools/import-movies.mjs` + 목록 갱신)를 실행하면 `assets/movies/{ID}.webm`(VP9+투명, 소리 없음)과 마지막 장면 `{ID}_end.png`가 생깁니다. 초록 지우기 값·자를 자리·앞에서 뺄 초(`start`)는 그 파일의 `MOVIES`에서 맞추고, 결과는 `assets/_src/_check/{ID}.png`(밝은·어두운 바탕)로 확인합니다. 표지(`title.js` titleMovie)는 앱을 켜고 처음 본 표지에서 한 번 틀고 마지막 장면에 멈추며, **표지는 팬시해야 하므로 움직임 줄이기의 예외**입니다(영상·등장 효과 모두).
 - **제작·저작권 정보**(선생님 모드, 2026-10-16, `js/screens/credits.js` · 고정 글 `js/data/credits.js`): PRD·요청 기록·작업 기록·그림 프롬프트·음악 출처·데이터·저작권. 자료는 `npm run credits`(`tools/export-credits.mjs` → `assets/credits/credits.json`)가 `prd_final.md`·Claude Code 대화 기록(`~/.claude/projects/C--AI-game`, `CLAUDE_LOG_DIR`)·`docs/review_v2.md`·`assets/images.json`·`SOURCES.md`·`tools/audio/audio_map.mjs`에서 모읍니다.
+  - **다른 폴더에서 연 대화로 이 게임을 고쳤으면** `export-credits.mjs`의 `FROM_ELSEWHERE`(폴더·대화 앞 8자리·시각 범위)에 더합니다(이 폴더의 대화만 저절로 모임, 2026-12-25). 이미 모은 기록은 대화 파일이 지워져도 남습니다.
   - **요청 기록에는 이 게임에 관한 요청만**(2026-10-26 사용자 결정): 이 폴더에서 한 다른 프로그램 작업(보드게임 '꿈의 주사위')과 다 만든 뒤의 마무리 대화(최종 PRD 올리기·요청 기록 정리)는 `export-credits.mjs`의 `LEAVE_OUT`(대화 파일 이름 앞 8자리 + 시각 범위)으로 뺍니다. 다른 프로그램을 이 폴더에서 또 작업했다면 그 대화를 `LEAVE_OUT`에 더한 뒤 `npm run credits`를 실행합니다.
   - **새 그림을 넣으면 `tools/credits/image_prompts.mjs`에 제작 프롬프트를 한 줄 더하고**(출처 `chat`·`doc`·`look`), 원래 파일 이름을 `assets/_src/SOURCES.md`에 적은 뒤 `npm run credits`를 실행합니다(프롬프트가 없으면 경고).
   - **처음 화면 오른쪽 위의 'AI로 만든 그림·음성·음악을 씁니다'**(`AI_NOTICE`, AI 기본법 제31조 취지)는 지우지 않습니다.

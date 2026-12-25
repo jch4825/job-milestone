@@ -5,11 +5,12 @@
  * 모으는 것
  *  - PRD: prd_final.md(최종본)를 절마다 나눠 HTML 로
  *  - 요청 기록: Claude Code 대화 기록(~/.claude/projects/C--AI-game/*.jsonl)에서 사용자가 쓴 요청만(LEAVE_OUT 의 대화는 뺌).
+ *    다른 폴더에서 이 게임을 고친 대화는 FROM_ELSEWHERE 로 더합니다. 지난번에 모은 기록은 대화 파일이 지워져도 남습니다.
  *    기록 폴더가 없으면(다른 PC) 지난번에 만든 요청 기록을 그대로 둡니다. 폴더는 CLAUDE_LOG_DIR 로 바꿀 수 있습니다.
  *  - 작업 기록: docs/review_v2.md(검수 문서)를 절마다 나눠 HTML 로
  *  - 그림: assets/images.json + 원래 파일 이름(assets/_src/SOURCES.md · assets/bg/SOURCES.md) + 프롬프트 복기(tools/credits/image_prompts.mjs)
  *  - 음악·효과음: tools/audio/audio_map.mjs(팩·작곡가·파일별 출처) · 음성: tools/voice/voice_cast.json
- * 대사·그림·소리를 바꾼 뒤 실행하면 최신으로 바뀝니다.
+ * 배포 파일을 만들 때(npm run build:web · build:win) 먼저 저절로 실행됩니다. 그 전에 보고 싶으면 직접 실행합니다.
  */
 
 import fs from 'node:fs';
@@ -45,29 +46,41 @@ function cleanText(t) {
 const AUTO = /^(작업 중에 사용량 한도에 도달했지만|I hit my usage limit while you were working)/;
 const SKIP = /^(This session is being continued|<command-|<local-command|Caveat:|\[Request interrupted|<task-notification>)/;
 /**
- * 요청 기록에서 빼는 대화(사용자 결정, 2026-10-26): 같은 폴더에서 한 다른 프로그램(보드게임) 작업과, 다 만든 뒤의 마무리 대화.
+ * 요청 기록에서 빼는 대화(사용자 결정, 2026-10-26 · 12-25): 같은 폴더에서 한 다른 프로그램(보드게임)·위키 작업과, 다 만든 뒤의 마무리 대화.
  *  sid = 대화 기록 파일 이름 앞 8자리 · from/to(UTC)가 있으면 그 사이의 요청만, 없으면 그 대화 전체
  */
 const LEAVE_OUT = [
   { sid: '316c7186', why: '보드게임(꿈의 주사위) 구상' },
   { sid: 'cfe43a3b', why: '보드게임(꿈의 주사위) 제작' },
+  { sid: '7dbc2b5b', why: '게임 정보를 위키의 바이브코딩 주제에 정리해 넣은 대화' },
   { sid: '989b26ce', from: '2026-10-22T12:28:00Z', to: '2026-10-22T12:31:00Z', why: 'GitHub 플러그인 오류(보드게임 저장소)' },
   { sid: '53b4d396', from: '2026-10-26T13:41:00Z', why: '다 만든 뒤 최종 PRD를 올리고 요청 기록을 정리한 마무리 대화' },
 ];
-const leftOut = (r) => {
-  const t = Date.parse(r.ts);
-  return LEAVE_OUT.some((x) => x.sid === r.sid && (!x.from || t >= Date.parse(x.from)) && (!x.to || t <= Date.parse(x.to)));
-};
+const within = (ts, x) => (!x.from || Date.parse(ts) >= Date.parse(x.from)) && (!x.to || Date.parse(ts) <= Date.parse(x.to));
+const leftOut = (r) => LEAVE_OUT.some((x) => x.sid === r.sid && within(r.ts, x));
 let leftOutCount = 0;
+/**
+ * 다른 폴더에서 연 대화 가운데 이 게임을 고친 요청(2026-12-25). dir = ~/.claude/projects 안의 폴더 이름, 나머지는 LEAVE_OUT 과 같음.
+ *  다른 폴더에서 이 게임을 또 고쳤다면 여기에 더함(그 폴더의 다른 요청은 모으지 않음)
+ */
+const FROM_ELSEWHERE = [
+  { dir: 'C--AI-aseprite', sid: '1ecff6a8', from: '2026-11-29T15:48:00Z', why: '연우 12프레임 픽셀 그림 · 테이블 닦기를 공정하게' },
+  { dir: 'C--AI-game3', sid: '2334a542', from: '2026-10-27T14:57:00Z', to: '2026-10-27T14:59:00Z', why: '바리스타를 만들다 이 게임을 2.0.1 로 올린 요청' },
+];
 
 async function readRequests() {
   if (!fs.existsSync(LOG_DIR)) return null;
-  const files = fs.readdirSync(LOG_DIR).filter((f) => f.endsWith('.jsonl'));
+  const files = fs.readdirSync(LOG_DIR).filter((f) => f.endsWith('.jsonl')).map((f) => ({ file: path.join(LOG_DIR, f), sid: f.slice(0, 8), only: null }));
   if (!files.length) return null;
+  for (const x of FROM_ELSEWHERE) {
+    const dir = path.join(path.dirname(LOG_DIR), x.dir);
+    const f = fs.existsSync(dir) && fs.readdirSync(dir).find((n) => n.startsWith(x.sid) && n.endsWith('.jsonl'));
+    if (f) files.push({ file: path.join(dir, f), sid: x.sid, only: x });
+  }
   const items = [];
-  for (const f of files) {
-    const sid = f.slice(0, 8);
-    const rl = readline.createInterface({ input: fs.createReadStream(path.join(LOG_DIR, f), 'utf8'), crlfDelay: Infinity });
+  for (const { file, sid, only } of files) {
+    const add = (it) => { if (!only || within(it.ts, only)) items.push({ sid, ...it }); };
+    const rl = readline.createInterface({ input: fs.createReadStream(file, 'utf8'), crlfDelay: Infinity });
     for await (const line of rl) {
       if (!line.includes('"user"') && !line.includes('queued_command')) continue;
       let o;
@@ -84,14 +97,14 @@ async function readRequests() {
         }
         text = cleanText(text);
         if ((!text && !images) || SKIP.test(text)) continue;
-        items.push({ sid, ts: o.timestamp, text, images, how: AUTO.test(text) ? 'auto' : 'prompt' });
+        add({ ts: o.timestamp, text, images, how: AUTO.test(text) ? 'auto' : 'prompt' });
       } else if (o.type === 'attachment' && o.attachment?.type === 'queued_command' && o.attachment?.origin?.kind === 'human') {
         // 그림을 붙인 중간 메시지는 글이 아니라 [글·그림 조각] 목록으로 남음
         const pr = o.attachment.prompt || '';
         const parts = Array.isArray(pr) ? pr : [];
         const text = cleanText(typeof pr === 'string' ? pr : parts.filter((p) => p.type === 'text').map((p) => p.text || '').join('\n'));
         const images = parts.filter((p) => p.type === 'image').length;
-        if ((text || images) && !SKIP.test(text)) items.push({ sid, ts: o.attachment.timestamp || o.timestamp, text, images, how: 'midturn' });
+        if ((text || images) && !SKIP.test(text)) add({ ts: o.attachment.timestamp || o.timestamp, text, images, how: 'midturn' });
       }
     }
   }
@@ -105,34 +118,45 @@ async function readRequests() {
     if (dup) { dup.images = Math.max(dup.images, it.images); continue; }
     out.push(it);
   }
-  // 대화(세션) 번호: 처음 요청한 순서대로 1, 2, 3…
-  const order = [...new Set(out.map((r) => r.sid))];
-  const fresh = out.map((r, i) => ({ n: i + 1, at: kst(r.ts), talk: order.indexOf(r.sid) + 1, how: r.how, images: r.images, text: r.text }));
-  // 오래된 세션 파일이 지워져도 지난번 요청 기록(prev.requests)을 잃지 않게 합치고, Antigravity 대화 기록도 더함
-  const base = (prev.requests || []).length > fresh.length ? [...prev.requests] : fresh;
-  const seen = new Set(base.map((r) => `${r.at}|${r.text}`));
-  for (const r of fresh) if (!seen.has(`${r.at}|${r.text}`)) { base.push(r); seen.add(`${r.at}|${r.text}`); }
+  // 지난번에 모은 요청(prev.requests)과 합침: 옛 대화 파일이 지워지거나 다른 PC 에서 만들어도 이미 모은 기록은 사라지지 않음.
+  // 그 뒤에 LEAVE_OUT 에 넣은 요청은 지난번 것에서도 뺌
+  const key = (at, text) => `${at}|${text}`;
+  const all = out.map((r) => ({ at: kst(r.ts), talk: r.sid, how: r.how, images: r.images, text: r.text }));
+  const talkAt = new Map(all.map((r) => [key(r.at, r.text), r.talk]));
+  const gone = new Set(items.filter(leftOut).map((r) => key(kst(r.ts), r.text)));
+  const old = prev.requests || [];
+  const talkOf = new Map(); // 지난번 대화 번호 → 이번 대화(파일)
+  for (const r of old) { const t = talkAt.get(key(r.at, r.text)); if (t) talkOf.set(r.talk, t); }
+  for (const r of old) {
+    const k = key(r.at, r.text);
+    if (talkAt.has(k) || gone.has(k)) continue;
+    all.push({ at: r.at, talk: talkOf.get(r.talk) || `지난번:${r.talk}`, how: r.how, images: r.images, text: r.text });
+    talkAt.set(k, all.at(-1).talk);
+  }
+  // Antigravity 에서 한 요청
   const agyBrain = path.join(os.homedir(), '.gemini', 'antigravity', 'brain');
-  let maxTalk = base.reduce((m, r) => Math.max(m, r.talk || 1), 0);
   for (const agyId of ['41b7f4e5-e581-43da-b522-c742df9380d3']) {
     const tf = path.join(agyBrain, agyId, '.system_generated', 'logs', 'transcript.jsonl');
     if (!fs.existsSync(tf)) continue;
     const rows = fs.readFileSync(tf, 'utf8').trim().split('\n').map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((o) => o?.type === 'USER_INPUT');
-    let talkNo = null;
+    let talk = `agy:${agyId}`;
     for (const o of rows) {
       const m = /<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/.exec(o.content || '');
       const text = cleanText(m ? m[1] : o.content || '');
       if (!text) continue;
-      const at = kst(o.created_at);
-      const existing = base.find((r) => r.at === at && r.text === text);
-      if (existing) { talkNo = existing.talk; continue; }
-      if (!talkNo) talkNo = ++maxTalk;
-      base.push({ n: base.length + 1, at, talk: talkNo, how: 'prompt', images: (o.media || []).length, text });
-      seen.add(`${at}|${text}`);
+      const k = key(kst(o.created_at), text);
+      if (talkAt.has(k)) { talk = talkAt.get(k); continue; }
+      all.push({ at: kst(o.created_at), talk, how: 'prompt', images: (o.media || []).length, text });
+      talkAt.set(k, talk);
     }
   }
-  base.sort((a, b) => a.at.localeCompare(b.at));
-  return base.map((r, i) => ({ ...r, n: i + 1 }));
+  // 시간 순서로 세우고 요청·대화 번호를 1부터 다시 매김(3분 안의 같은 글은 갈라진 대화의 같은 요청)
+  all.sort((a, b) => a.at.localeCompare(b.at));
+  const list = [];
+  const min = (at) => Date.parse(`${at.replace(' ', 'T')}:00Z`);
+  for (const r of all) if (!list.slice(-6).some((p) => p.text === r.text && Math.abs(min(p.at) - min(r.at)) < 180e3)) list.push(r);
+  const talks = [...new Set(list.map((r) => r.talk))];
+  return list.map((r, i) => ({ n: i + 1, at: r.at, talk: talks.indexOf(r.talk) + 1, how: r.how, images: r.images, text: r.text }));
 }
 
 /* ---------------- 2. 작업 기록 (검수 문서 → HTML) ---------------- */
@@ -253,6 +277,11 @@ for (const [key, srcId, file] of [['yeonwoo', 'px_yeonwoo_sheet', 'yeonwoo.png']
   const src = SRC[`pixel/${srcId}`] || {};
   imageList.push({ id: `px_${key}`, kind: 'pixel', group: '픽셀 아트', title: p.title, file: `assets/pixel/${file}`, tool: 'Google Flow', made: src.made || '', flow: src.flow || NO_SOURCE_NOTE, first: '', firstMade: '', upscaled: false, from: p.from, prompt: p.prompt, neg: '', note: p.note });
 }
+// 화면 부품(버튼·카드·대화창·메모지·상자): Claude 가 Canva 이미지 생성으로 만든 시트 4장에서 잘라 씀(tools/import-skin.py, 2026-12-25)
+for (const [key, file] of [['frames', 'panel'], ['buttons', 'btn'], ['badges', 'tag'], ['boards', 'clipboard']]) {
+  const p = IMAGE_PROMPTS[`ui:${key}`];
+  imageList.push({ id: `skin_${key}`, kind: 'ui', group: '화면 부품', title: p.title, file: `assets/ui/${file}.webp`, tool: 'Canva(이미지 생성·업스케일)', made: '2026-12-25', flow: `assets/_src/skin/skin_${key}.jpg`, first: '', firstMade: '', upscaled: false, from: p.from, prompt: p.prompt, neg: '', note: p.note });
+}
 const portraits = fs.readdirSync(path.join(root, 'assets', 'portraits')).filter((f) => f.endsWith('.jpg'));
 const pixel = fs.readdirSync(path.join(root, 'assets', 'pixel')).filter((f) => f.endsWith('.png'));
 
@@ -324,5 +353,5 @@ fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, `${JSON.stringify(data, null, 1)}\n`);
 const kb = Math.round(fs.statSync(OUT).size / 1024);
 console.log(`제작·저작권 자료 → assets/credits/credits.json (${kb}KB)`);
-console.log(`  PRD ${data.prd.sections.length}절 · 요청 ${data.requests.length}건${requests ? `(뺀 것 ${leftOutCount}건: 보드게임·마무리 대화)` : ''} · 작업 기록 ${data.worklog.sections.length}절 · 그림 ${imageList.length}장(+초상 ${portraits.length} · 픽셀 ${pixel.length}) · 음악 ${music.length}곡 · 효과음·환경음 ${sounds.length}개 · 음성 ${voices.lines}줄`);
+console.log(`  PRD ${data.prd.sections.length}절 · 요청 ${data.requests.length}건${requests ? `(뺀 것 ${leftOutCount}건: 다른 작업·마무리 대화)` : ''} · 작업 기록 ${data.worklog.sections.length}절 · 그림 ${imageList.length}장(+초상 ${portraits.length} · 픽셀 ${pixel.length}) · 음악 ${music.length}곡 · 효과음·환경음 ${sounds.length}개 · 음성 ${voices.lines}줄`);
 for (const w of warn) console.log(`  ! ${w}`);

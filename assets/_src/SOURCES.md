@@ -178,3 +178,14 @@
 | `pixel/px_minigame_sheet.jpg` | `Cafe_game_asset_sheet_20261026000258.jpg` (1024×1024 · 8칸 × 7줄, 사람·물건 모두) |
 | `pixel/px_minigame_dust.jpg` | `Cafe_game_asset_sheet_2ca6d68f_2K.jpg` (2048×2048 · `…000258` 시트에서 먼지 세 칸만 Flow 고치기로 다시 그림, 2026-11-19 · 반으로 줄여 먼지 세 크기만 씀) |
 | `pixel/px_minigame_bucket.jpg` | `Pixel_art_cafe_asset_sheet_20261026000409.jpg` (1376×768 · 빈 양동이만 씀) |
+
+## 2026-12-25 화면 부품 시트 (버튼·카드·대화창·메모지·상자)
+
+사용자의 요청으로 Claude 가 Canva 이미지 생성 → 업스케일로 만들었습니다(보라 바탕 #B400FF, 너비 3504로 줄여 보관). `npm run skin`(`tools/import-skin.py`)이 바탕을 지우고 부품마다 잘라 `assets/ui/*.webp` 를 만듭니다. 프롬프트 전문은 `tools/credits/image_prompts.mjs` 의 `ui:…`.
+
+| 원본(ID 이름) | 만든 것 |
+| :--- | :--- |
+| `skin/skin_frames.jpg` | 대화창 · 카드 · 메모지 · 영수증 |
+| `skin/skin_buttons.jpg` | 에나멜 버튼 8색(크림색만 씀, 가운데 색을 비워 틀로) |
+| `skin/skin_badges.jpg` | 나무 띠 · 네모 단추 4(안 씀) · 원판 3(하나만 씀) · 이름표 |
+| `skin/skin_boards.jpg` | 클립보드 · 코르크판 · 크라프트 카드 · 민트 카드 · 빨강 카드 |

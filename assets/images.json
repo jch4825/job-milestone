@@ -119,7 +119,22 @@
     "vfx_star": "vfx/vfx_star.png",
     "vfx_steam": "vfx/vfx_steam.png"
   },
-  "ui": {},
+  "ui": {
+    "bar": "ui/bar.webp",
+    "btn": "ui/btn.webp",
+    "card": "ui/card.webp",
+    "card_ring": "ui/card_ring.webp",
+    "clipboard": "ui/clipboard.webp",
+    "cork": "ui/cork.webp",
+    "disc": "ui/disc.webp",
+    "kraft": "ui/kraft.webp",
+    "memo": "ui/memo.webp",
+    "note_mint": "ui/note_mint.webp",
+    "note_red": "ui/note_red.webp",
+    "panel": "ui/panel.webp",
+    "receipt": "ui/receipt.webp",
+    "tag": "ui/tag.webp"
+  },
   "movies": {
     "title_intro": "movies/title_intro.webm",
     "title_intro_end": "movies/title_intro_end.png"
