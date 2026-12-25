@@ -32,16 +32,21 @@
 .hw-poster li i svg { width: 48px; height: 48px; color: #1F7F93; }
 .hw-poster li.done { opacity: .45; text-decoration: line-through; }
 .hw-poster li.hi { background: #fff; box-shadow: 0 0 0 4px var(--red); }
-.hw-center { position: relative; display: grid; place-items: center; border-radius: 18px; background: radial-gradient(circle, #E8F7FF, #CBE7F5); border: 4px solid #8CC3DA; }
-.hw-hands svg { width: 260px; height: 260px; color: #3A7CA5; }
-.hw-germs { position: absolute; inset: 20px; pointer-events: none; }
+/* 가운데 칸은 자리를 나눠 서로 겹치지 않게(2026-12-25): 맨 위 = 진행 글자 · 가운데 = 연우 · 양옆 = 세균 세 마리씩 · 아래 구석 = 물비누·종이 타월.
+   높이가 줄어도(글자 크기 크게·아주 크게) 세균은 글자와 소품 사이에서 고르게 나뉨 */
+.hw-center { --hw-top: 62px; --hw-foot: 104px; position: relative; display: grid; place-items: end center; border-radius: 18px; background: radial-gradient(circle, #E8F7FF, #CBE7F5); border: 4px solid #8CC3DA; }
+.hw-hands { margin-bottom: calc(var(--hw-foot) - 13px); transform-origin: 50% 100%; line-height: 0; }
+.hw-hands svg { width: 200px; height: 200px; color: #3A7CA5; }
+body.ts-xlarge .hw-hands { transform: scale(.86); }
+.hw-germs { position: absolute; inset: var(--hw-top) 12px 146px; pointer-events: none; }
 .hw-germs i { position: absolute; width: 70px; height: 70px; color: #5AA35A; transition: opacity .4s, transform .4s; }
-.hw-germs i:nth-child(1) { left: 6%; top: 10%; } .hw-germs i:nth-child(2) { right: 8%; top: 8%; }
-.hw-germs i:nth-child(3) { left: 4%; bottom: 22%; } .hw-germs i:nth-child(4) { right: 6%; bottom: 24%; }
-.hw-germs i:nth-child(5) { left: 40%; top: 2%; } .hw-germs i:nth-child(6) { left: 42%; bottom: 6%; }
+.hw-germs > :nth-child(odd) { left: 0; } .hw-germs > :nth-child(even) { right: 0; }
+.hw-germs > :nth-child(-n+2) { top: 0; }
+.hw-germs > :nth-child(3), .hw-germs > :nth-child(4) { top: 50%; translate: 0 -50%; }
+.hw-germs > :nth-child(n+5) { bottom: 0; }
 .hw-germs i.gone { opacity: 0; transform: scale(.2) rotate(90deg); }
 .hw-germs.wiggle i { animation: m-shake .5s; }
-.hw-count { position: absolute; bottom: 14px; margin: 0; font-size: 30px; font-weight: 900; color: #1F5F7A; }
+.hw-count { position: absolute; top: 12px; left: 0; right: 0; margin: 0; text-align: center; font-size: 30px; font-weight: 900; color: #1F5F7A; }
 .hw-center.clean { background: radial-gradient(circle, #FFFFFF, #DFF7EE); border-color: var(--mint); }
 .hw-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: center; justify-items: center; }
 .hw-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; min-height: 128px; padding: 10px; border-radius: 16px; border: 4px solid var(--ink); background: #fff; font-size: 21px; font-weight: 800; line-height: 1.25; box-shadow: 4px 4px 0 var(--ink); }
@@ -152,13 +157,6 @@ body.reduce-motion .px-burst { display: none; }
 /* 미니게임 사람(pixel.person): 발끝 자리에 세움 */
 .px-person { position: absolute; pointer-events: none; }
 .hw-hands .px-sprite { filter: drop-shadow(0 6px 0 rgba(31, 95, 122, .25)); }
-/* 단계마다 문지르는 동안 좌우로 흔들기 (움직임 줄이기에서는 없음) */
-.hw-hands.scrub .px-sprite { animation: hw-scrub .24s ease-in-out infinite alternate; }
-@keyframes hw-scrub {
-  from { transform: translateX(-5px) rotate(-2deg); }
-  to { transform: translateX(5px) rotate(2deg); }
-}
-body.reduce-motion .hw-hands.scrub .px-sprite { animation: none; }
 /* 손 씻기 꾸밈(2026-10-26): 아래 양쪽 구석의 물비누·종이 타월. 쓸 때 한 번 눌리듯 움직임(움직임 줄이기에서는 없음) */
 .hw-soap, .hw-towels { position: absolute; bottom: 14px; z-index: 0; transform-origin: 50% 100%; }
 .hw-soap { left: 18px; }
@@ -167,9 +165,6 @@ body.reduce-motion .hw-hands.scrub .px-sprite { animation: none; }
 @keyframes hw-use { 40% { transform: scaleY(.86) scaleX(1.06); } }
 body.reduce-motion .hw-soap.use, body.reduce-motion .hw-towels.use { animation: none; }
 .hw-germs .px { position: absolute; transition: opacity .4s, transform .4s; }
-.hw-germs .px:nth-child(1) { left: 6%; top: 10%; } .hw-germs .px:nth-child(2) { right: 8%; top: 8%; }
-.hw-germs .px:nth-child(3) { left: 4%; bottom: 22%; } .hw-germs .px:nth-child(4) { right: 6%; bottom: 24%; }
-.hw-germs .px:nth-child(5) { left: 40%; top: 2%; } .hw-germs .px:nth-child(6) { left: 42%; bottom: 6%; }
 .hw-germs .px.gone { opacity: 0; transform: scale(.2) rotate(90deg); }
 .hw-germs.wiggle .px { animation: m-shake .5s; }
 .mg-pal { position: absolute; right: 18px; bottom: 10px; pointer-events: none; }
@@ -187,3 +182,39 @@ body.reduce-motion .hw-soap.use, body.reduce-motion .hw-towels.use { animation: 
 /* 소품 그림(assets/items)을 쓰는 미니게임 물건(주문서·컵 보관대): 픽셀 소품과 같은 상자 크기 */
 .mg-art { display: inline-block; flex: none; }
 .mg-art .item-art { width: 100%; height: 100%; }
+
+/* ---------- 틀 안에 꼭 맞추기(2026-12-25) ----------
+   내용이 길어져도 칸이 틀 밖으로 밀려나지 않게: 줄 높이를 틀에 묶고, 긴 목록만 그 안에서 굴림 */
+:is(.mg-handwash, .mg-order, .mg-closing, .mg-memo) .mg-body { grid-template-rows: minmax(0, 1fr); }
+.mg-body > * { min-height: 0; }
+.od-tray-list { min-height: 0; }
+.od-tray .od-done { flex: none; }
+.od-tray.many h3 { font-size: 22px; line-height: 1.1; margin: 0; }
+.od-tray.many .od-done { min-height: 60px; padding-block: 6px; font-size: 28px; }
+
+/* 글자 크기 '크게·아주 크게'에서는 대화창이 높아져 틀이 낮아짐 → 그림·여백을 줄여 맞춤(글자 크기는 그대로) */
+:is(body.ts-large, body.ts-xlarge) .hw-tiles { gap: 8px; }
+:is(body.ts-large, body.ts-xlarge) .hw-tile { min-height: 0; padding: 5px 8px; gap: 2px; }
+:is(body.ts-large, body.ts-xlarge) .hw-tile svg { width: 46px; height: 46px; }
+:is(body.ts-large, body.ts-xlarge) .hw-poster { padding: 10px 14px; }
+:is(body.ts-large, body.ts-xlarge) .hw-poster ol { gap: 3px; }
+:is(body.ts-large, body.ts-xlarge) .hw-poster li { padding: 2px 6px; }
+:is(body.ts-large, body.ts-xlarge) .hw-poster li i svg { width: 42px; height: 42px; }
+:is(body.ts-large, body.ts-xlarge) .cup-bin { min-height: 0; padding: 8px 10px; }
+:is(body.ts-large, body.ts-xlarge) .cup-box { padding: 8px 24px; }
+:is(body.ts-large, body.ts-xlarge) .cl-spot { min-height: 120px; padding: 6px; }
+:is(body.ts-large, body.ts-xlarge) .cl-list { padding: 10px 18px; gap: 6px; }
+:is(body.ts-large, body.ts-xlarge) .cl-list ol { gap: 3px; }
+:is(body.ts-large, body.ts-xlarge) .cl-list h3 { line-height: 1.1; }
+:is(body.ts-large, body.ts-xlarge) .cl-list li { padding: 0 6px; }
+:is(body.ts-large, body.ts-xlarge) .cl-list li :is(svg, .mg-art) { width: 38px; height: 38px; }
+:is(body.ts-large, body.ts-xlarge) .cl-list .btn { min-height: 64px; padding-block: 8px; }
+:is(body.ts-large, body.ts-xlarge) .cl-scene { padding: 10px 18px; }
+:is(body.ts-large, body.ts-xlarge) .mw-side { gap: 10px; }
+:is(body.ts-large, body.ts-xlarge) .mw-postit { min-height: 0; padding: 20px 30px; }
+:is(body.ts-large, body.ts-xlarge) .mw-tip { min-height: 92px; padding: 8px 18px; }
+:is(body.ts-large, body.ts-xlarge) .od-item { min-height: 0; padding: 6px; }
+body.ts-xlarge .od-ticket.many { padding: 6px 14px; }
+body.ts-xlarge .od-ticket.many .od-who { margin-bottom: 2px; }
+body.ts-xlarge .od-ticket.many ol { gap: 1px; }
+body.ts-xlarge .od-ticket.many li { padding: 1px 6px; }

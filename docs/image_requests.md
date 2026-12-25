@@ -419,6 +419,18 @@ Background: one solid flat chroma-key green (#00FF00) over the whole image. No g
 
 > **대안**: VFX 텍스처는 **Kenney의 Particle Pack(CC0, 출처 표기 의무 없음)**으로 대부분 채울 수 있습니다. 허락해 주시면 제가 받아서 위 ID로 정리하겠습니다(다운로드는 승인 후 진행).
 
+### G-5. 연우 옆모습 다시 그리기: 픽셀 수를 정해서 (2026-12-25, Flow로 제작) ✅ 받음·적용
+
+옛 옆모습은 머리카락이 부풀고 검은 코가 튀어나와 정면과 다른 사람처럼 보였습니다(사용자: "얼굴이 너무 못생겼다. 다른 인물 같다."). 큰 그림을 줄여 픽셀로 만들면 격자가 어긋나 더 이상해지므로, **처음부터 픽셀 수를 정해** 받았습니다(사용자 제안).
+
+- **잘 된 방법**: "256×256 캔버스를 정확히 4배 최근접 확대"라고 적고 키(71픽셀)·머리 크기까지 숫자로 정함 → 격자가 가로세로 정확히 4px 로 나옴. 앞으로 픽셀 그림은 이 방식으로 요청합니다.
+- **참조 그림 두 장**: 게임의 정면 연우(얼굴·색) · 자세 안내 그림(다리·팔 자리만).
+- **받는 곳**: `assets/_src/pixel/px_yeonwoo_side_sheet.png`. 걷기 8칸은 거의 같은 자세로 나와서 머리·몸·팔만 떼어 쓰고, 다리와 움직임은 Aseprite 에서 12프레임으로 새로 만들었습니다.
+
+```
+True low-resolution pixel art sprite sheet. The whole picture is a 256x256 pixel canvas enlarged exactly 4 times with nearest-neighbor, so every art pixel is one perfectly square flat-colored 4x4 block and all blocks line up on one single grid. No half pixels, no anti-aliasing, no blur, no gradients. GRID: 4 columns x 3 rows, the same layout as image 2. The girl is exactly 71 art pixels tall in every cell (head with hair about 40 wide and 38 tall, legs only about 11 tall), her feet stand on the same baseline as in image 2. CHARACTER: image 1 is the girl. Draw this same girl from the side, facing right, in all 11 cells: identical palette, identical dark navy 1-pixel outline, same chin-length brown bob with soft bangs over the forehead, a few lighter brown highlights, hair tips curling slightly inward at the jaw, a strand of hair in front of the ear. White rolled-sleeve shirt, dark red bib apron dress with a waist tie, bare legs, black shoes. SIDE FACE (most important): a cute anime chibi profile that is clearly the same girl. One large amber-brown eye, tall oval, with a dark upper lash line and one white highlight, placed at the same height as in image 1 and set a little back from the face edge. Smooth rounded forehead and cheek, a tiny soft nose that is only a 1-pixel skin-colored bump, a small gentle smile, pink blush on the cheek, small rounded chin. The nose is never dark and never sticks out. The hair is a neat round bob close to the head, not a big mushroom or helmet, and the face takes up almost half of the head width. POSES: image 2 is only a pose guide, copy its leg and arm positions and body heights cell by cell, but not its drawing style. Cells 1 to 8 (rows 1 and 2, left to right) are one smooth 8-frame walk cycle to the right: 1 contact, near foot in front on its heel, far foot behind on its toe; 2 down, weight on the near foot; 3 passing, far foot lifted beside the near leg; 4 up, far foot swinging forward; 5 contact, far foot in front, near foot behind; 6 down, weight on the far foot; 7 passing, near foot lifted; 8 up, near foot swinging forward. The arms swing opposite to the legs. Legs and shoes on the far side are slightly darker. The head is exactly the same drawing in all cells and only moves up or down by 1 pixel. Row 3: cell 9 standing still from the side, cell 10 the same with the eye closed in a blink, cell 11 the same standing pose with both forearms reaching forward at waist height, cell 12 only a small plain cardboard box. BACKGROUND: one flat pure chroma green #00FF00 everywhere, no grid lines, no borders, no text, no numbers, no ground, no shadows.
+```
+
 ---
 
 ## 5. P2 요청

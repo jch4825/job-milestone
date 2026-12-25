@@ -92,8 +92,8 @@ export async function tables(opts = {}) {
   const field = h('div', { class: 'wh-field' }, floor, deco, layer, ...spots);
   if (yeon) {
     field.append(yeon.el);
-    // 처음에는 두 줄 테이블 사이 통로(첫째·둘째 테이블 사이)에 서 있음(누르기 전까지 왼쪽 위 구석에 있던 것)
-    yeon.el.style.transform = `translate(${380 - yeon.foot.x}px, ${FH / 2 + 20 - yeon.foot.y}px)`;
+    // 처음에는 두 줄 테이블 사이 통로(첫째·둘째 테이블 사이)에 서 있음. 가운데 [시작!] 단추에 가려지지 않게 왼쪽
+    yeon.el.style.transform = `translate(${345 - yeon.foot.x}px, ${FH / 2 + 20 - yeon.foot.y}px)`;
   }
 
   const meter = h('span', { class: 'ct-meter' }, ...Array.from({ length: GOAL }, () => h('i')));
@@ -233,7 +233,7 @@ export async function tables(opts = {}) {
     const t = s.tables[i];
     const [x, y] = TABLES[i];
     // 오른쪽 의자 손님을 가리지 않게 의자 바깥에 섬
-    if (yeon) yeon.el.style.transform = `translate(${x + 128 - yeon.foot.x}px, ${y + SEAT[1][1] - yeon.foot.y}px)`;
+    if (yeon) yeon.el.style.transform = `translate(${x + (x > 800 ? -128 : 128) - yeon.foot.x}px, ${y + SEAT[1][1] - yeon.foot.y}px)`;
     if (t.n && !t.grumble) {
       // 드시는 중. 단, 연우가 지금 닦던 테이블(방금 닦아 드린 손님)이나 막 앉은 손님 쪽을 누른 것은 아차가 아님: 닦지 않고 멈춤
       if (t.hold > 0 || s.clock - t.seatedAt < GRACE) { audio.sfx('focus'); return; }

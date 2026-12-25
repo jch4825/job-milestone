@@ -19,6 +19,7 @@ const W = 1920;
 const H = 1080;
 const PAD = 8;          // 테두리와 버튼 사이
 const TICK = 160;       // 어떤 버튼을 알려 줄지 다시 고르는 간격(ms)
+const TIP_CHECK = 480;  // 쪽지가 글자를 가리지 않는 자리를 다시 찾는 간격(ms)
 const GROUP_STEP = 1500; // 여러 칸 고르기: 손가락이 다음 칸으로 옮기는 간격
 
 /** 누르는 손가락(검지 끝 = 46, 8). 그림 파일 assets/ui/tut_hand.png 가 있으면 그것을 씀 */
@@ -41,6 +42,7 @@ let introMode = false;   // 프롤로그 밖: 늘 있는 버튼을 조용한 대
 let introCool = 0;       // 소개 사이에 쉬는 대사 수
 let lineCount = 0;
 let raf = 0;
+let tipSpot = null;      // 미니게임에서 찾은 쪽지 자리 { x, y, at, key }
 let groupIdx = 0;
 let groupTimer = null;
 let tapTimer = null;     // 여러 칸 고르기: 손가락이 누르는 시늉(내려간 뒤 다음 쪽지의 손가락에 붙지 않게 끔)
@@ -160,7 +162,7 @@ function place() {
   });
   for (let i = rects.length; i < rings.length; i++) rings[i].classList.remove('on');
   const hand = placeHand(rects, sr, s);
-  placeTip(rects, hand);
+  placeTip(rects, hand, sr, s);
   raf = requestAnimationFrame(place);
 }
 
@@ -196,7 +198,77 @@ function placeHand(rects, sr, s) {
   return { x: ax, y: ay, side, r };
 }
 
-function placeTip(rects, hand) {
+/** 위쪽 줄 버튼의 쪽지가 펼친 노란 메모의 글을 덮으면 메모 왼쪽으로 비켜 섬 */
+function besideMemo(x0, y0, tw, th, u, hand, sr, s) {
+  const at = { x: Math.max(16, Math.min(W - tw - 16, x0)), y: y0 };
+  const memo = document.querySelector('.memo:not(.is-folded)');
+  if (!memo || cur.els.some((t) => memo.contains(t)) || !memo.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return at;
+  const m = conv(memo.getBoundingClientRect(), sr, s);
+  const over = at.x + tw > m.x - 8 && at.x < m.x + m.w && at.y + th > m.y && at.y < m.y + m.h;
+  const x = m.x - tw - 20;
+  if (!over || x < 16) return at;
+  // 손가락과 떨어졌으면 버튼 바로 아래 높이로 올림(인물 얼굴도 덜 가림)
+  return { x, y: hand && x + tw < hand.x - 60 ? u.y2 + 40 : at.y };
+}
+
+/**
+ * 미니게임 안에서 쪽지가 가리면 안 되는 것: 알려 주는 버튼 밖의 글자·다른 버튼·진행 칸·손가락 (화면 좌표)
+ */
+function blocks(root, sr, s, hand) {
+  const out = [];
+  const mine = (el) => cur.els.some((t) => t.contains(el));
+  const range = document.createRange();
+  for (const el of root.querySelectorAll('h2, h3, p, b, em, span, li, button, .ct-meter')) {
+    if (mine(el) || el.closest('.mg-pop, .px') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (el.matches('button, .ct-meter')) { out.push(conv(el.getBoundingClientRect(), sr, s)); continue; }
+    for (const n of el.childNodes) {
+      if (n.nodeType !== 3 || !n.data.trim()) continue;
+      range.selectNodeContents(n);
+      out.push(conv(range.getBoundingClientRect(), sr, s));
+    }
+  }
+  // 바로 아래 대화창의 이름표·얼굴·대사
+  for (const el of document.querySelectorAll('.dlg-name, .dlg-face, .dlg-text')) {
+    const r = el.getBoundingClientRect();
+    if (r.width && el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) out.push(conv(r, sr, s));
+  }
+  if (hand) out.push({ x: hand.x - 46, y: hand.y, w: 112, h: 140 });
+  return out;
+}
+
+/** 버튼 위(다음은 아래)에서, 글자를 가장 적게 가리면서 가운데에 가까운 자리 */
+function clearSpot(u, tw, th, hand, sr, s) {
+  const root = cur.els[0].closest('.mg');
+  if (!root) return null;
+  const key = `${cur.k.key}|${tw}|${Math.round(u.x1)},${Math.round(u.y1)},${Math.round(u.x2)},${Math.round(u.y2)}`;
+  if (tipSpot && tipSpot.key === key && performance.now() - tipSpot.at < TIP_CHECK) return tipSpot;
+  const bad = blocks(root, sr, s, cur.k.hand === 'on' ? hand : null);
+  const cover = (x, y) => bad.reduce((sum, b) => sum
+    + Math.max(0, Math.min(x + tw + 6, b.x + b.w) - Math.max(x - 6, b.x)) * Math.max(0, Math.min(y + th + 6, b.y + b.h) - Math.max(y - 16, b.y)), 0);
+  const mid = (u.x1 + u.x2) / 2 - tw / 2;
+  let best = null;
+  const tryAt = (x0, y, extra) => {
+    if (y < 16 || y + th > H - 16) return;
+    const x = Math.max(16, Math.min(W - tw - 16, x0));
+    const cost = cover(x, y) * 10 + Math.abs(x - mid) * 0.5 + extra;
+    if (!best || cost < best.cost) best = { x, y, cost };
+  };
+  const half = Math.max(0, (u.x2 - u.x1 - tw) / 2);
+  for (let d = 0; d <= Math.max(half, 120); d += 30) {
+    for (const sign of d ? [-1, 1] : [1]) {
+      tryAt(mid + d * sign, u.y1 - th - 26, 0);
+      tryAt(mid + d * sign, u.y2 + 34, 60);
+      tryAt(mid + d * sign, u.y2 + 176, 120);
+    }
+  }
+  if (!best) return null;
+  // 지금 자리가 괜찮으면 그대로(쪽지가 왔다 갔다 하지 않게)
+  if (tipSpot && tipSpot.key === key && cover(tipSpot.x, tipSpot.y) === 0) { tipSpot.at = performance.now(); return tipSpot; }
+  tipSpot = { x: best.x, y: best.y, at: performance.now(), key };
+  return tipSpot;
+}
+
+function placeTip(rects, hand, sr, s) {
   const text = tipText(cur);
   if (!text || !rects.length) { tipEl.classList.remove('on'); return; }
   if (tipEl.textContent !== text) tipEl.textContent = text;
@@ -207,7 +279,10 @@ function placeTip(rects, hand) {
   const th = tipEl.offsetHeight;
   let x;
   let y;
-  if (hand && (hand.side === 'sr' || hand.side === 'sl')) {
+  const spot = hand && (hand.side === 'sr' || hand.side === 'sl') ? null : clearSpot(u, tw, th, hand, sr, s);
+  if (spot) {
+    ({ x, y } = spot);
+  } else if (hand && (hand.side === 'sr' || hand.side === 'sl')) {
     // 옆에서 짚는 손가락 바깥쪽, 같은 높이
     y = hand.y - th / 2;
     x = hand.side === 'sr' ? hand.x + 170 : hand.x - 170 - tw;
@@ -216,6 +291,7 @@ function placeTip(rects, hand) {
     x = (cur.k.hand === 'on' && hand ? hand.x : (u.x1 + u.x2) / 2) - tw / 2;
     y = u.y1 - th - 26;
     if (y < 16) y = u.y2 + (hand ? 176 : 26);
+    ({ x, y } = besideMemo(x, y, tw, th, u, hand, sr, s));
   }
   x = Math.max(16, Math.min(W - tw - 16, x));
   y = Math.max(16, Math.min(H - th - 16, y));

@@ -225,6 +225,7 @@ body.mg-arcade .dlg.has-face { padding-left: 176px; }
 body.mg-arcade .dlg-face { width: 112px; height: 112px; top: -22px; left: 34px; }
 body.mg-arcade .dlg.has-face .dlg-name { left: 160px; }
 body.mg-arcade .dlg-text { min-height: 0; }
+body.mg-arcade .dlg-face > .emote { top: -40px; right: -10px; }
 
 /* 시작 버튼(판 위) */
 .mg-gate { position: absolute; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; gap: 14px; background: rgba(23, 20, 28, .38); transition: opacity .2s; }
@@ -248,12 +249,13 @@ body.reduce-motion .mg-pop { animation: none !important; }
 .ct-meter i { width: 34px; height: 28px; border-radius: 6px; border: 3px solid var(--ink); background: #fff; transition: background .2s, transform .2s; }
 .ct-meter i.on { background: var(--mint); transform: translateY(-2px); }
 .ct-meter i:nth-child(4n) { margin-right: 8px; }
+.mg-timing .ct-meter i { width: 30px; margin-right: 0; } .mg-timing .ct-meter i:nth-child(5n) { margin-right: 12px; } /* 쟁반 하나 = 빵 5개씩, 15칸이 한 줄에 */
 .ct-meter.small i { width: 44px; height: 30px; }
 .ct-meter.small i.on { background: var(--sky); }
 .ct-meter-n { font-size: 30px; font-weight: 900; }
 .ct-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ct-move { flex-direction: column; gap: 4px; min-height: 130px; font-size: 26px; font-weight: 900; }
-.ct-move i svg { width: 64px; height: 64px; }
+.ct-move i, .ct-move i svg { width: 64px; height: 64px; } /* i 도 함께: 자리만 작으면 화살표가 글자를 덮음 */
 .ct-left i svg { transform: scaleX(-1); }
 .ct-place, .wh-bag { min-height: 96px; font-size: 30px; }
 .ct-place i, .wh-bag i, .ct-place i svg, .wh-bag i svg { width: 46px; height: 46px; }
@@ -399,7 +401,8 @@ body.reduce-motion .ct-machine-px.ready .ct-drip { animation: none !important; }
 
 /* ---------- 반짝반짝 청소 ---------- */
 .wh-field { position: relative; width: 1100px; height: 560px; overflow: hidden; border: 5px solid var(--ink); border-radius: 14px; }
-.wh-floor { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+/* canvas 를 꼭 붙임: 미니게임 틀에도 같은 이름(wh-floor)이 붙어, 틀이 화면 전체로 커지며 정보 띠·대화창을 덮었음(2026-12-25) */
+canvas.wh-floor { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .wh-deco, .wh-ents { position: absolute; inset: 0; pointer-events: none; }
 .wh-ents { z-index: 3; }
 .wh-table { position: absolute; width: 156px; height: 116px; border-radius: 50%; border: 5px solid var(--ink); background: radial-gradient(circle at 40% 35%, #E9C79C, #C99560); box-shadow: 6px 8px 0 rgba(23, 20, 28, .25); }

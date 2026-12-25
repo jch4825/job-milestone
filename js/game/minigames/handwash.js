@@ -22,8 +22,6 @@ export const HW_STEPS = [
 ];
 
 const COUNT = ['하나', '둘', '셋', '넷', '다섯'];
-// 단계마다 번갈아 보여 줄 손 씻기 프레임(0 손바닥 · 1 손등 · 2 손가락 사이 · 3 물 털기)
-const SCRUB = [['wash_0', 'wash_2'], ['wash_1', 'wash_0'], ['wash_2', 'wash_1'], ['wash_0', 'wash_2'], ['wash_1', 'wash_2'], ['wash_2', 'wash_0']];
 const TITLE = '손 씻기 6단계';
 const HOWTO = '벽의 포스터를 보면서, 지금 할 단계를 눌러요.';
 const SOAP = '물 묻히고 비누 짜기';
@@ -74,6 +72,11 @@ async function round(mentor = 'dohyun', quit = false, stopped = () => false) {
   const use = (el) => { if (!el) return; el.classList.remove('use'); void el.offsetWidth; el.classList.add('use'); };
   const center = h('div', { class: 'hw-center' }, soapImg, towelImg, hands, germs, countEl);
   const pop = (frames, count = 3) => pixel.burst(center, frames, { x: center.clientWidth / 2, y: center.clientHeight * 0.42, count, spread: 70 });
+  // 거품·물방울은 씻는 손 자리에서(wash 그림에서 잰 자리: 가로 0.65 · 세로 0.66). 그림이 없으면 가운데
+  const popHands = (frames, count = 2) => {
+    if (!yeon) { pop(frames, count); return; }
+    pixel.burst(center, frames, { x: yeon.el.offsetLeft + yeon.w * 0.65, y: yeon.el.offsetTop + yeon.h * 0.66, count, spread: 26 });
+  };
   const tiles = h('div', { class: 'hw-tiles' });
   f.body.append(poster, center, tiles);
 
@@ -88,7 +91,7 @@ async function round(mentor = 'dohyun', quit = false, stopped = () => false) {
   setTimeout(() => audio.sfx('bubbles'), 400);
   soap.remove();
   yeon?.play('wash');
-  pop(['bubble_large_0', 'bubble_large_1']);
+  popHands(['bubble_large_0', 'bubble_large_1']);
 
   const order = shuffled(HW_STEPS.length);
   const btns = order.map((i) => h('button', { class: 'hw-tile', 'data-i': i, 'aria-label': HW_STEPS[i].label },
@@ -115,16 +118,14 @@ async function round(mentor = 'dohyun', quit = false, stopped = () => false) {
         posterItems[k].classList.add('done');
         germs.children[k]?.classList.add('gone');
         audio.sfx('bubbles');
-        // 다섯을 세는 동안 문지르기: 두 프레임을 번갈아 + 좌우로 흔들기 + 셀 때마다 거품
-        hands.classList.add('scrub');
-        yeon?.play(SCRUB[k]);
+        // 다섯을 세는 동안 문지르기: 손 씻는 동작을 조금 빠르게 + 셀 때마다 손에서 거품
+        yeon?.play('wash', { rate: 1.4 });
         for (let c = 0; c < COUNT.length; c++) {
           countEl.textContent = `${k + 1}단계 · ${COUNT[c]}`;
-          pop(['bubble_small_0', 'bubble_small_1'], 2);
+          popHands(['bubble_small_0', 'bubble_small_1']);
           await sleep(dur(240));
           if (stopped()) { resolve({ ok: false, aborted: true, mistakes }); return; }
         }
-        hands.classList.remove('scrub');
         yeon?.play('wash');
         audio.sfx('good');
         k += 1;
@@ -157,9 +158,9 @@ async function round(mentor = 'dohyun', quit = false, stopped = () => false) {
       if (stopped()) { f.close(); return { ok: false, aborted: true, mistakes }; }
       if (icon === 'towel') use(towelImg);
       audio.sfx(sfx);
-      // 헹구기: 물을 털고 · 닦기: 손을 모으고 가만히
-      yeon?.play(icon === 'rinse' ? ['wash_3'] : 'idle');
-      if (icon === 'rinse') pop(['droplet_left_0', 'droplet_left_1', 'droplet_right_0', 'droplet_right_1'], 4);
+      // 헹구기: 흐르는 물에 이어서 씻고 · 닦기: 손을 모으고 가만히
+      yeon?.play(icon === 'rinse' ? 'wash' : 'idle');
+      if (icon === 'rinse') popHands(['droplet_left_0', 'droplet_left_1', 'droplet_right_0', 'droplet_right_1'], 4);
       b.remove();
       await sleep(dur(500));
     }

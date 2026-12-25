@@ -188,6 +188,8 @@ body.skin :is(.cl-list, .mw-postit) {
   border-image: url("../assets/ui/memo.webp") 80 110 110 20 fill / 70px 96px 96px 18px / 34px 0 0 0 stretch;
   filter: drop-shadow(5px 8px 8px rgba(30, 14, 6, .35));
 }
+body.skin .cl-list, :is(body.ts-large, body.ts-xlarge).skin .mw-postit { padding-top: 28px; } /* 위에 붙은 테이프가 제목을 덮지 않게 */
+body.skin .mw-postit em { margin-right: 78px; } /* 오른쪽 아래 접힌 모서리에 서명이 걸리지 않게 */
 
 body.skin :is(.ct-card, .ct-field, .tg-field, .wh-field, .sn-stage, .sp-grid) { border-color: #6E3A20; }
 

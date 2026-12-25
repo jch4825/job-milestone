@@ -15,7 +15,7 @@ import { PHOTOS } from '../data/photos.js';
 import { pixel } from './pixel.js';
 
 const MIN_MS = 900; // 화면이 번쩍 지나가지 않게
-const WALK_PX = 110; // 연우가 걷는 빠르기(화면 px/초): 걷기 한 바퀴(0.6초)에 두 걸음
+const WALK_PX = 99; // 연우가 걷는 빠르기(화면 px/초) = 땅에 닿은 발이 뒤로 가는 빠르기(pixel.js WALK_ART × 배율 4)라 미끄러지지 않음
 const MAX_MS = 15000;
 const WARM_AT_ONCE = 6; // 뒤에서 미리 받기: 동시에 받는 수
 const PRELOADED = new Map(); // url → Promise<Image|null> (같은 그림은 한 번만, 붙잡아 두어 브라우저가 버리지 않게)

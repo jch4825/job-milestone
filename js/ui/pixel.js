@@ -22,6 +22,11 @@ let loading = null;
 const reduced = () => document.body.classList.contains('reduce-motion');
 const slow = () => (document.body.classList.contains('theme-calm') ? 1.5 : 1);
 
+// 옆모습 걷기에서 땅에 닿은 발이 1초에 뒤로 가는 거리(연우 원본 px): 한 바퀴 12칸 × 50ms 에 28px.
+// 몸이 이보다 빨리 움직이면 발이 미끄러져 보이므로 그만큼 걸음을 재게 함(너무 종종거리지 않게 WALK_MAX 배까지)
+const WALK_ART = 28 / 0.6;
+const WALK_MAX = 1.8;
+
 function frameEl(sheet, name, scale, cls) {
   const s = data[sheet];
   const f = s?.frames?.[name];
@@ -145,7 +150,7 @@ export const pixel = {
 
   /**
    * 움직이는 그림: 태그 이름(인물 시트) 또는 프레임 이름 배열(효과 시트)을 반복합니다.
-   * 돌려주는 값: { el, w, h, foot, play(태그), stop() } 또는 null
+   * 돌려주는 값: { el, w, h, foot, play(태그, { rate }), walk(방향, 화면 px/초), stop() } 또는 null
    *  - w·h: 화면 크기(px) · foot: 그림 안 발끝 자리 {x, y}(px). 자리를 잡을 때 이 값으로 빼 주세요.
    */
   sprite(sheet, anim, { scale = 4, cls = '' } = {}) {
@@ -159,27 +164,34 @@ export const pixel = {
     const k = scale * s.unit;
     let i = 0;
     let timer = null;
+    let rate = 1; // 1 = JSON 에 적힌 시간 그대로, 2 = 두 배 빠르게
+    const wait = (f) => ((f?.duration || 160) * slow()) / rate;
     const tick = () => {
       if (!el.isConnected) { timer = null; return; }
       i = (i + 1) % list.length;
       const f = setFrame(el, sheet, list[i], scale);
-      timer = setTimeout(tick, (f?.duration || 160) * slow());
+      timer = setTimeout(tick, wait(f));
     };
     const api = {
       el,
       w: f0.w * k,
       h: f0.h * k,
       foot: { x: (s.foot?.x ?? f0.w / 2) * k, y: (s.foot?.y ?? f0.h) * k },
-      play(next) {
+      play(next, opts = {}) {
         const l = framesOf(next);
         if (!l.length) return api;
         list = l;
+        rate = opts.rate || 1;
         i = 0;
         setFrame(el, sheet, list[0], scale);
         clearTimeout(timer);
         timer = null;
-        if (!reduced() && list.length > 1) timer = setTimeout(tick, (data[sheet].frames[list[0]].duration || 160) * slow());
+        if (!reduced() && list.length > 1) timer = setTimeout(tick, wait(data[sheet].frames[list[0]]));
         return api;
+      },
+      /** 걷기: dir 'left'|'right'|'up'|'down', 몸이 움직이는 빠르기(화면 px/초)에 발걸음을 맞춤 */
+      walk(dir, speed = 0) {
+        return api.play(`walk_${dir}`, { rate: Math.max(1, Math.min(WALK_MAX, speed / (WALK_ART * k))) });
       },
       stop() { clearTimeout(timer); timer = null; return api; },
     };

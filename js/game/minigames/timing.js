@@ -69,6 +69,7 @@ export async function timing(opts = {}) {
   const GOAL = N * TRAYS;
   let s = { slots: Array(N).fill(null), tray: 0, placed: 0, no: 0, held: BREADS[0], x: 0, dir: 1, combo: 0, done: [] };
   const periodMs = () => PERIOD * k * Math.pow(0.9, s.tray);
+  const walkSpeed = () => (turn ? 0 : ((N - 1) * SLOT_W * 1000) / periodMs()); // 화면 px/초(발걸음 맞추기)
 
   // ---- 뷰 ----
   const field = h('div', { class: 'tg-field' });
@@ -173,8 +174,8 @@ export async function timing(opts = {}) {
   function move(dt) {
     if (turn) return;
     let x = s.x + s.dir * (dt / periodMs());
-    if (x > 1) { x = 2 - x; s.dir = -1; yeon?.play('walk_left'); }
-    if (x < 0) { x = -x; s.dir = 1; yeon?.play('walk_right'); }
+    if (x > 1) { x = 2 - x; s.dir = -1; yeon?.walk('left', walkSpeed()); }
+    if (x < 0) { x = -x; s.dir = 1; yeon?.walk('right', walkSpeed()); }
     s.x = x;
   }
   function stepOnce() {
@@ -264,7 +265,7 @@ export async function timing(opts = {}) {
   await startGate(field, { note: turn ? '[옆으로 가기]를 누를 때마다 한 칸씩 움직여요.' : '' });
   started = true;
   lastUi = '';
-  yeon?.play('walk_right');
+  yeon?.walk('right', walkSpeed());
   render();
   dropB.focus({ preventScroll: true });
   const offKeys = arrowKeys((d) => { if (d === 'down') drop(); else if (turn && (d === 'left' || d === 'right')) stepOnce(); });

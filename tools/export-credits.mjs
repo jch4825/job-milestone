@@ -272,10 +272,10 @@ for (const who of ['yeonwoo', 'dohyun', 'manager']) {
   imageList.push({ id: `${who}_sheet`, kind: 'sheet', group: '설정화', title: p.title, file: `assets/${who}_sheet.jpg`, tool: 'Google Flow', made: '', flow: '게임 작업 전(1판)에 사용자가 만든 설정화', first: '', from: p.from, prompt: p.prompt, neg: p.neg, note: `${p.note ? `${p.note} · ` : ''}표정 초상(assets/portraits/${who}_*.jpg)을 여기서 잘라 씀(tools/crop-portraits.py)` });
 }
 // 픽셀 아트(일하는 장면): Flow로 만든 그림에서 잘라 씀(tools/import-pixel-sheet.py, 2026-10-25 · 미니게임 사람·물건 2026-10-26)
-for (const [key, srcId, file] of [['yeonwoo', 'px_yeonwoo_sheet', 'yeonwoo.png'], ['cafe_room', 'px_cafe_room', 'cafe_room.png'], ['cafe_objects', 'px_cafe_objects', 'cafe_objects.png'], ['minigame', 'px_minigame_sheet', 'people.png']]) {
+for (const [key, srcId, file] of [['yeonwoo', 'px_yeonwoo_sheet', 'yeonwoo.png'], ['yeonwoo_side', 'px_yeonwoo_side_sheet', 'yeonwoo.png'], ['cafe_room', 'px_cafe_room', 'cafe_room.png'], ['cafe_objects', 'px_cafe_objects', 'cafe_objects.png'], ['minigame', 'px_minigame_sheet', 'people.png']]) {
   const p = IMAGE_PROMPTS[`px:${key}`];
   const src = SRC[`pixel/${srcId}`] || {};
-  imageList.push({ id: `px_${key}`, kind: 'pixel', group: '픽셀 아트', title: p.title, file: `assets/pixel/${file}`, tool: 'Google Flow', made: src.made || '', flow: src.flow || NO_SOURCE_NOTE, first: '', firstMade: '', upscaled: false, from: p.from, prompt: p.prompt, neg: '', note: p.note });
+  imageList.push({ id: `px_${key}`, kind: 'pixel', group: '픽셀 아트', title: p.title, file: `assets/pixel/${file}`, tool: 'Google Flow', made: src.made || p.made || '', flow: src.flow || NO_SOURCE_NOTE, first: '', firstMade: '', upscaled: false, from: p.from, prompt: p.prompt, neg: '', note: p.note });
 }
 // 화면 부품(버튼·카드·대화창·메모지·상자): Claude 가 Canva 이미지 생성으로 만든 시트 4장에서 잘라 씀(tools/import-skin.py, 2026-12-25)
 for (const [key, file] of [['frames', 'panel'], ['buttons', 'btn'], ['badges', 'tag'], ['boards', 'clipboard']]) {

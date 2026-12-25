@@ -87,6 +87,10 @@ export function arrowKeys(fn) {
 /** 장식 글자(착! 반짝! 등)를 잠깐 띄움. 읽어 주지 않음(aria-hidden) */
 export function popText(host, text, x, y, cls = '') {
   if (!host) return;
+  // 같은 자리에 먼저 뜬 글자는 지움(두 글자가 겹쳐 읽을 수 없게 되지 않게)
+  for (const old of host.querySelectorAll('.mg-pop')) {
+    if (Math.abs(parseFloat(old.style.left) - x) < 260 && Math.abs(parseFloat(old.style.top) - y) < 90) old.remove();
+  }
   const el = h('span', { class: `mg-pop ${cls}`.trim(), text, 'aria-hidden': 'true', style: { left: `${x}px`, top: `${y}px` } });
   host.append(el);
   setTimeout(() => el.remove(), isReducedMotion() ? 500 : 750);

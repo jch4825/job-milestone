@@ -639,6 +639,9 @@ body.reduce-motion .emote, body.reduce-motion .ov-place, body.reduce-motion .ov-
 .face-svg svg { width: 100%; height: 100%; }
 .dlg.has-face { padding-left: 236px; }
 .dlg.has-face .dlg-name { left: 222px; }
+/* 미니게임이 떠 있으면 얼굴을 줄여 틀의 왼쪽 아래를 덮지 않게(2026-12-25) */
+body.mg-open .dlg-face { left: 50px; top: -24px; width: 126px; height: 126px; }
+body.mg-open .dlg-face > .emote { top: -10px; right: -52px; width: 64px; height: 64px; }
 .dlg.k-think .dlg-face { border-style: dashed; box-shadow: 0 0 0 6px #fff, 0 0 0 10px var(--red); }
 
 /* ---------- VFX 층 ---------- */

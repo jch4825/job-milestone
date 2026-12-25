@@ -189,3 +189,11 @@
 | `skin/skin_buttons.jpg` | 에나멜 버튼 8색(크림색만 씀, 가운데 색을 비워 틀로) |
 | `skin/skin_badges.jpg` | 나무 띠 · 네모 단추 4(안 씀) · 원판 3(하나만 씀) · 이름표 |
 | `skin/skin_boards.jpg` | 클립보드 · 코르크판 · 크라프트 카드 · 민트 카드 · 빨강 카드 |
+
+## 2026-12-25 연우 옆모습 시트(픽셀 수를 정해 받음)
+
+옆모습 걷기·손 씻기의 원본입니다. 256×256 그림을 정확히 4배로 키운 모양으로 받아서, 4로 나누면 바로 1배 픽셀이 됩니다. 같은 프롬프트(docs/image_requests.md G-5)로 만든 2장 중 턱 길이 단발과 앞치마 리본이 정면 연우와 가장 닮은 1장을 골랐습니다. 게임에는 이 그림을 다듬은 `pixel/aseprite/yeonwoo_walk_right`·`yeonwoo_wash`(층이 나뉜 `.aseprite` + 1배 띠 `.png`)가 들어갑니다.
+
+| 원본(ID 이름) | 원래 파일 이름 |
+| :--- | :--- |
+| `pixel/px_yeonwoo_side_sheet.png` | `Pixel_art_sprite_sheet_generator_aa368c18.png` (1024×1024 · 4칸 × 3줄) |

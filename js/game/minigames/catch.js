@@ -400,7 +400,7 @@ export async function catchGame(opts = {}) {
   async function place() {
     if (!started || busy || over || s.held === 0) return;
     busy = true;
-    yeon?.play('walk_right');
+    yeon?.walk('right', 600);
     render();
     await sleep(dur(isReducedMotion() ? 120 : 420));
     audio.sfx(sk.placeSfx);
@@ -416,7 +416,7 @@ export async function catchGame(opts = {}) {
     await sleep(dur(360));
     busy = false;
     if (s.bin >= GOAL) { render(); finish(); return; }
-    yeon?.play('walk_left');
+    yeon?.walk('left', 600);
     render();
     await sleep(dur(isReducedMotion() ? 80 : 380));
     yeon?.play('idle');

@@ -112,10 +112,11 @@ async function walkTo([x, y]) {
   if (!yeon) return;
   const [x0, y0] = pos;
   if (x0 === x && y0 === y) return;
-  const dist = Math.hypot(x - x0, y - y0) / T;
-  const ms = isReducedMotion() ? 0 : Math.min(1300, 260 + dist * 120);
+  const dist = Math.hypot(x - x0, y - y0);
+  // 발걸음이 따라올 수 있는 빠르기(더 빠르면 미끄러져 보임)
+  const ms = isReducedMotion() ? 0 : Math.min(1900, 300 + (dist / T) * 190);
   // 더 많이 움직이는 쪽으로 걷는 모습
-  yeon.play(Math.abs(x - x0) >= Math.abs(y - y0) ? (x < x0 ? 'walk_left' : 'walk_right') : (y > y0 ? 'walk_down' : 'walk_up'));
+  yeon.walk(Math.abs(x - x0) >= Math.abs(y - y0) ? (x < x0 ? 'left' : 'right') : (y > y0 ? 'down' : 'up'), ms ? (dist / ms) * 1000 : 0);
   yeonEl.style.transition = ms ? `left ${ms}ms linear, top ${ms}ms linear` : 'none';
   placeSprite(x, y);
   pos = [x, y];

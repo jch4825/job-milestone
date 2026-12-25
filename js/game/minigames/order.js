@@ -117,6 +117,9 @@ async function oneOrder(order, n, total, timing = null, quit = false) {
     }, pic(k, 3), h('span', { class: 'od-in-name', text: MENU[k].name }), h('b', { class: 'od-in-q', text: `× ${q}` }),
     h('span', { class: 'od-out', 'aria-hidden': 'true' }, h('i', { text: '−' }), '빼기'))));
     if (!trayList.children.length) trayList.append(h('p', { class: 'od-empty', text: '비어 있어요' }));
+    // 여러 가지를 담으면 촘촘하게(주문서와 상관없이 많이 담을 수 있음). 그래도 길면 목록만 굴러가고 [다 담았어요]는 늘 보임
+    trayEl.classList.toggle('many', Boolean(many) || trayList.children.length >= 4);
+    if (changed) trayList.querySelector(`.od-in[data-k="${changed}"]`)?.scrollIntoView({ block: 'nearest' });
   };
   renderTray();
   shelf.addEventListener('click', (e) => {
@@ -126,6 +129,7 @@ async function oneOrder(order, n, total, timing = null, quit = false) {
     tray[b.dataset.k] = (tray[b.dataset.k] || 0) + 1;
     audio.sfx('tray');
     renderTray();
+    trayList.querySelector(`.od-in[data-k="${b.dataset.k}"]`)?.scrollIntoView({ block: 'nearest' }); // 방금 담은 것이 보이게
   });
   shelfBtns[0].focus({ preventScroll: true });
 

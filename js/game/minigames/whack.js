@@ -189,7 +189,7 @@ export async function whack(opts = {}) {
     if (yeon) {
       const [x, y] = SP[s.yeon];
       // 테이블 자리에서는 테이블 위에 서 보이지 않게 오른쪽 의자 바깥에(테이블 닦기와 같은 자리)
-      const [dx, dy] = tableIdx.includes(s.yeon) ? [128, 57] : [46, 16];
+      const [dx, dy] = tableIdx.includes(s.yeon) ? [x > 800 ? -128 : 128, 57] : [46, 16]; // 맨 오른쪽 테이블은 왼쪽에 섬(오른쪽 상자와 겹치지 않게)
       yeon.el.style.transform = `translate(${x + dx - yeon.foot.x}px, ${y + dy - yeon.foot.y}px)`;
     }
     spotBtns.forEach((b, i) => {
@@ -300,6 +300,9 @@ export async function whack(opts = {}) {
     render(true);
   }
 
+  // 칭찬 글자는 옆에 선 연우의 머리 위로(얼굴을 덮지 않게). 맨 윗줄은 자리가 없어 발 아래로
+  const popY = (y) => (y - 126 < 30 ? y + 56 : y - 126);
+
   async function tapSpot(i) {
     if (!started || over || busy) return;
     const occ = occupant(i);
@@ -327,10 +330,10 @@ export async function whack(opts = {}) {
       s.combo += 1;
       s.comboT = 1600 * k;
       const msg = s.combo >= 5 ? '최고예요!' : s.combo >= 3 ? '반짝반짝!' : '반짝!';
-      popText(field, msg, x, y - 56, s.combo >= 3 ? 'big' : '');
+      popText(field, msg, x, popY(y), s.combo >= 3 ? 'big' : '');
       pixel.burst(field, ['sparkle_big_0', 'sparkle_big_1'], { x, y, count: 2, spread: 30 });
     } else {
-      popText(field, '쓱쓱', x, y - 50);
+      popText(field, '쓱쓱', x, popY(y));
     }
     if (turn) advance(0);
     render();

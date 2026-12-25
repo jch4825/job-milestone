@@ -15,6 +15,8 @@ Flow로 만든 SD 픽셀 그림 → 게임용 픽셀 시트 (assets/pixel/*.png 
     - 오른쪽으로 걷기를 뒤집어 왼쪽으로 걷기를 만듭니다. 마지막 칸(상자)은 Gemini 표시를 얹을 버리는 칸이라 쓰지 않습니다.
     - 모든 동작을 Aseprite로 그린 12프레임 그림(aseprite/*.png, ART)으로 바꿔 넣습니다(2026-11-30).
       Flow 시트는 ART 에 없는 태그가 생길 때만 씁니다.
+    - 옆모습(walk_right·wash)은 픽셀 수를 정해 받은 px_yeonwoo_side_sheet.png(256×256 의 4배)에서 머리·몸·팔을 떼어
+      층을 나눠 만들었습니다(2026-12-25, C:\\AI\\aseprite\\projects\\girl\\work 의 side_flow.py·side_wash.py·export_side.py).
   room     px_cafe_room.jpg  16:9 매장 그림 → cafe_room.png/json (4장 근무판 매장, 1280×448)
     - 가운데 20:7 띠(ROOM 의 y0부터)를 잘라 매장 크기로 줄입니다. 오른쪽 아래 Gemini 표시는 잘려 나가는 바닥에 있음.
     - 연우가 일하는 자리·손님이 들어오는 문·줄 서는 곳(ROOM 의 spots, 원본 좌표 = 발 위치)을 매장 좌표로 바꿔 JSON 에 넣습니다(js/game/work/cafe.js).
@@ -244,7 +246,15 @@ def anchor(body: np.ndarray) -> tuple[float, int, int]:
 
 
 def save_png(im: Image.Image, path: Path, colors: int = 128) -> None:
-    """팔레트로 줄여 저장(눈으로는 같고 파일은 작게, 웹판에서 빨리 뜨게)"""
+    """팔레트로 줄여 저장(눈으로는 같고 파일은 작게, 웹판에서 빨리 뜨게). 색이 적은 그림(Aseprite 연우)은 원본 색 그대로"""
+    a = np.asarray(im.convert('RGBA')).copy()
+    a[a[..., 3] == 0] = 0
+    uniq, inv = np.unique(a.reshape(-1, 4), axis=0, return_inverse=True)
+    if len(uniq) <= 256:
+        p = Image.fromarray(inv.reshape(a.shape[:2]).astype(np.uint8), 'P')
+        p.putpalette(uniq[:, :3].astype(np.uint8).tobytes())
+        p.save(path, optimize=True, transparency=bytes(uniq[:, 3].astype(np.uint8)))
+        return
     im.quantize(colors=colors, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(path, optimize=True)
 
 
